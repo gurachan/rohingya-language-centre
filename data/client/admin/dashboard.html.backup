@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>
+        Dashboard | Rohingya Language Centre
+    </title>
+
+    <link
+        rel="stylesheet"
+        href="admin.css"
+    >
+
+</head>
+
+
+<body>
+
+<div class="admin-container">
+
+
+    <!-- ==========================================
+         SIDEBAR
+         ========================================== -->
+
+    <aside class="sidebar">
+
+        <h2>
+            Rohingya Language Centre
+        </h2>
+
+        <ul>
+
+            <li class="active">
+                Dashboard
+            </li>
+
+            <li>
+                Dictionary
+            </li>
+
+            <li>
+                Users
+            </li>
+
+            <li>
+                Settings
+            </li>
+
+        </ul>
+
+    </aside>
+
+
+    <!-- ==========================================
+         MAIN CONTENT
+         ========================================== -->
+
+    <main class="content">
+
+        <h1>
+            📊 Dashboard
+        </h1>
+
+
+        <p>
+            Welcome to the Rohingya Language Centre
+            administration dashboard.
+        </p>
+
+
+        <!-- ==========================================
+             STATISTICS
+             ========================================== -->
+
+        <section class="dashboard-stats">
+
+            <div class="stat-card">
+
+                <h3>
+                    Dictionary Words
+                </h3>
+
+                <strong id="totalWords">
+                    0
+                </strong>
+
+            </div>
+
+
+            <div class="stat-card">
+
+                <h3>
+                    Published Words
+                </h3>
+
+                <strong id="publishedWords">
+                    0
+                </strong>
+
+            </div>
+
+
+            <div class="stat-card">
+
+                <h3>
+                    Draft Words
+                </h3>
+
+                <strong id="draftWords">
+                    0
+                </strong>
+
+            </div>
+
+
+            <div class="stat-card">
+
+                <h3>
+                    Pending Review
+                </h3>
+
+                <strong id="pendingWords">
+                    0
+                </strong>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==========================================
+             QUICK ACTIONS
+             ========================================== -->
+
+        <section class="dashboard-section">
+
+            <h2>
+                Quick Actions
+            </h2>
+
+
+            <div class="dashboard-actions">
+
+                <button
+                    type="button"
+                    id="openDictionary"
+                >
+                    📖 Open Dictionary
+                </button>
+
+
+                <button
+                    type="button"
+                    id="addDictionaryWord"
+                >
+                    ➕ Add Dictionary Word
+                </button>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==========================================
+             RECENT DICTIONARY WORDS
+             ========================================== -->
+
+        <section class="dashboard-section">
+
+            <h2>
+                Recent Dictionary Words
+            </h2>
+
+
+            <div
+                id="recentWords"
+                class="recent-words"
+            >
+
+                <p>
+                    Loading dictionary words...
+                </p>
+
+            </div>
+
+        </section>
+
+
+    </main>
+
+</div>
+
+
+<!-- ==========================================
+     JAVASCRIPT
+     ========================================== -->
+
+<script src="admin.js"></script>
+
+</body>
+
+</html>

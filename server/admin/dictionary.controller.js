@@ -1,125 +1,185 @@
- // ==========================================
+ // ============================================================
 // Rohingya Language Centre
 // Dictionary Admin Controller
-// ==========================================
+// ============================================================
 
 const db = require("../config/database");
 
-const dictionaryModel = require("./dictionary.model");
-const meaningModel = require("./meaning.model");
+const dictionaryModel =
+    require("./dictionary.model");
+
+const meaningModel =
+    require("./meaning.model");
 
 
-// ==========================================
-// Get All Dictionary Words
-// ==========================================
+// ============================================================
+// GET ALL DICTIONARY WORDS
+// ============================================================
 
 async function getAllWords(req, res) {
-
     try {
+        const words =
+            await dictionaryModel.getAllWords();
 
-        const words = await dictionaryModel.getAllWords();
-
-        res.json({
+        return res.json({
             success: true,
             total: words.length,
+            words,
             data: words
         });
 
     } catch (error) {
+        console.error(
+            "GET ALL WORDS ERROR:",
+            error
+        );
 
-        console.error("GET ALL WORDS ERROR:", error);
-
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
-            message: "Server Error"
+            message:
+                "Failed to load dictionary words."
         });
-
     }
-
 }
 
 
-// ==========================================
-// Add Dictionary Word
-// ==========================================
+// ============================================================
+// GET ONE DICTIONARY WORD
+// ============================================================
+
+async function getWord(req, res) {
+    try {
+        const wordId =
+            Number(req.params.wordId);
+
+        if (!wordId) {
+            return res.status(400).json({
+                success: false,
+                message:
+                    "Invalid dictionary word ID."
+            });
+        }
+
+        const word =
+            await dictionaryModel.getWordById(
+                wordId
+            );
+
+        if (!word) {
+            return res.status(404).json({
+                success: false,
+                message:
+                    "Dictionary word not found."
+            });
+        }
+
+        return res.json({
+            success: true,
+            word
+        });
+
+    } catch (error) {
+        console.error(
+            "GET DICTIONARY WORD ERROR:",
+            error
+        );
+
+        return res.status(500).json({
+            success: false,
+            message:
+                "Failed to load dictionary word."
+        });
+    }
+}
+
+
+// ============================================================
+// ADD DICTIONARY WORD
+//
+// IMPORTANT:
+// Part of speech does NOT belong here.
+// It belongs to dictionary_meanings.
+// ============================================================
 
 async function addDictionary(req, res) {
-
     const {
         english_word,
+        rohingya_hanifi_word,
         ipa_uk,
         ipa_us,
-        part_of_speech,
         category_id,
         status,
         meanings
     } = req.body;
 
-    // ==========================================
+    // --------------------------------------------------------
     // Validation
-    // ==========================================
+    // --------------------------------------------------------
 
-    if (!english_word || !english_word.trim()) {
+    if (
+        !english_word ||
+        !String(english_word).trim()
+    ) {
         return res.status(400).json({
             success: false,
-            message: "English word is required."
+            message:
+                "English word is required."
         });
     }
 
-    const connection = await db.getConnection();
+    const connection =
+        await db.getConnection();
 
     try {
-
         await connection.beginTransaction();
 
-        // ==========================================
+        // ----------------------------------------------------
         // Create dictionary word
-        // ==========================================
+        // ----------------------------------------------------
 
-        const wordId = await dictionaryModel.addWord(
-            connection,
-            {
-                english_word,
-                ipa_uk,
-                ipa_us,
-                part_of_speech,
-                category_id,
-                status
-            }
-        );
+        const wordId =
+            await dictionaryModel.addWord(
+                connection,
+                {
+                    english_word,
+                    rohingya_hanifi_word,
+                    ipa_uk,
+                    ipa_us,
+                    category_id,
+                    status
+                }
+            );
 
-        // ==========================================
+        // ----------------------------------------------------
         // Create meanings
-        // ==========================================
+        //
+        // Part of speech belongs here.
+        // ----------------------------------------------------
 
         if (Array.isArray(meanings)) {
-
             for (const meaning of meanings) {
-
                 await meaningModel.addMeaning(
                     connection,
                     wordId,
                     meaning
                 );
-
             }
-
         }
 
-        // ==========================================
+        // ----------------------------------------------------
         // Commit
-        // ==========================================
+        // ----------------------------------------------------
 
         await connection.commit();
 
         return res.json({
             success: true,
-            message: "Dictionary word created successfully.",
+            message:
+                "Dictionary word created successfully.",
             wordId
         });
 
     } catch (error) {
-
         await connection.rollback();
 
         console.error(
@@ -129,160 +189,167 @@ async function addDictionary(req, res) {
 
         return res.status(500).json({
             success: false,
-            message: "Failed to create dictionary word."
+            message:
+                "Failed to create dictionary word."
         });
 
     } finally {
-
         connection.release();
-
     }
 }
-// ==========================================
-// Add Meaning to Existing Dictionary Word
-// ==========================================
+
+
+// ============================================================
+// ADD MEANING TO EXISTING WORD
+//
+// Part of speech belongs to the meaning.
+// ============================================================
 
 async function addMeaning(req, res) {
+    const wordId =
+        Number(req.params.wordId);
 
-    const connection = await db.getConnection();
+    // --------------------------------------------------------
+    // Validate word ID
+    // --------------------------------------------------------
+
+    if (!wordId) {
+        return res.status(400).json({
+            success: false,
+            message:
+                "Invalid dictionary word ID."
+        });
+    }
+
+    const {
+        meaning_order,
+        part_of_speech,
+        english_definition,
+        hanifi_meaning,
+        examples
+    } = req.body;
+
+    // --------------------------------------------------------
+    // Validate meaning
+    // --------------------------------------------------------
+
+    if (!part_of_speech) {
+        return res.status(400).json({
+            success: false,
+            message:
+                "Part of speech is required for the meaning."
+        });
+    }
+
+    if (
+        !english_definition ||
+        !String(
+            english_definition
+        ).trim()
+    ) {
+        return res.status(400).json({
+            success: false,
+            message:
+                "English definition is required."
+        });
+    }
+
+    if (
+        !hanifi_meaning ||
+        !String(
+            hanifi_meaning
+        ).trim()
+    ) {
+        return res.status(400).json({
+            success: false,
+            message:
+                "Rohingya Hanifi meaning is required."
+        });
+    }
+
+    const connection =
+        await db.getConnection();
 
     try {
-
         await connection.beginTransaction();
 
+        // ----------------------------------------------------
+        // Confirm dictionary word exists
+        // ----------------------------------------------------
 
-        // Get dictionary word ID
-
-        const wordId = Number(
-            req.params.wordId
-        );
-
-
-        // Request data
-
-        const {
-            meaning_order,
-            part_of_speech,
-            english_definition,
-            hanifi_meaning,
-            examples
-        } = req.body;
-
-
-        // ==========================================
-        // Validation
-        // ==========================================
-
-        if (!wordId) {
-
-            return res.status(400).json({
-                success: false,
-                message: "Invalid dictionary word ID."
-            });
-
-        }
-
-
-        if (!part_of_speech) {
-
-            return res.status(400).json({
-                success: false,
-                message: "Part of speech is required."
-            });
-
-        }
-
-
-        if (!english_definition) {
-
-            return res.status(400).json({
-                success: false,
-                message: "English definition is required."
-            });
-
-        }
-
-
-        if (!hanifi_meaning) {
-
-            return res.status(400).json({
-                success: false,
-                message: "Hanifi meaning is required."
-            });
-
-        }
-
-
-        // ==========================================
-        // Check Dictionary Word
-        // ==========================================
-
-        const [words] = await connection.query(
-            `
-            SELECT id
-            FROM dictionary_words
-            WHERE id = ?
-            `,
-            [wordId]
-        );
-
+        const [words] =
+            await connection.query(
+                `
+                SELECT id
+                FROM dictionary_words
+                WHERE id = ?
+                LIMIT 1
+                `,
+                [wordId]
+            );
 
         if (words.length === 0) {
+            await connection.rollback();
 
             return res.status(404).json({
                 success: false,
-                message: "Dictionary word not found."
+                message:
+                    "Dictionary word not found."
             });
-
         }
 
+        // ----------------------------------------------------
+        // Prepare meaning data
+        // ----------------------------------------------------
 
-        // ==========================================
-        // Create Meaning
-        // ==========================================
+        const meaningData = {
+            meaning_order:
+                Number(meaning_order) || 1,
+
+            part_of_speech:
+                part_of_speech,
+
+            english_definition:
+                String(
+                    english_definition
+                ).trim(),
+
+            hanifi_meaning:
+                String(
+                    hanifi_meaning
+                ).trim(),
+
+            examples:
+                Array.isArray(examples)
+                    ? examples
+                    : []
+        };
+
+        // ----------------------------------------------------
+        // Create meaning
+        // ----------------------------------------------------
 
         const meaningId =
             await meaningModel.addMeaning(
                 connection,
                 wordId,
-                {
-                    meaning_order:
-                        meaning_order || 1,
-
-                    part_of_speech:
-                        part_of_speech,
-
-                    english_definition:
-                        english_definition,
-
-                    hanifi_meaning:
-                        hanifi_meaning,
-
-                    examples:
-                        Array.isArray(examples)
-                            ? examples
-                            : []
-                }
+                meaningData
             );
 
-
-        // ==========================================
+        // ----------------------------------------------------
         // Commit
-        // ==========================================
+        // ----------------------------------------------------
 
         await connection.commit();
 
-
-        res.json({
+        return res.json({
             success: true,
             message:
                 "Dictionary meaning created successfully.",
             meaningId
         });
 
-
     } catch (error) {
-
         await connection.rollback();
 
         console.error(
@@ -290,98 +357,133 @@ async function addMeaning(req, res) {
             error
         );
 
-
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message:
                 "Failed to create dictionary meaning."
         });
 
-
     } finally {
-
         connection.release();
-
     }
-
 }
 
 
-// ==========================================
-// Module Exports
-// ==========================================
-
-module.exports = {
-
-    getAllWords,
-
-    addDictionary,
-
-    addMeaning,
-
-    getMeanings
-
-};
-// ==========================================
-// Get Meanings By Word ID
-// ==========================================
+// ============================================================
+// GET MEANINGS FOR A WORD
+// ============================================================
 
 async function getMeanings(req, res) {
+    const wordId =
+        Number(req.params.wordId);
+
+    if (!wordId) {
+        return res.status(400).json({
+            success: false,
+            message:
+                "Invalid dictionary word ID."
+        });
+    }
 
     try {
+        const meanings =
+            await meaningModel.getMeaningsByWordId(
+                wordId
+            );
 
-        const wordId = Number(req.params.wordId);
-
-
-        if (!wordId) {
-
-            return res.status(400).json({
-                success:false,
-                message:"Invalid word ID."
-            });
-
-        }
-
-
-        const [rows] = await db.query(
-            `
-            SELECT
-                id,
-                meaning_order,
-                part_of_speech,
-                english_definition,
-                hanifi_meaning
-            FROM dictionary_meanings
-            WHERE word_id = ?
-            ORDER BY meaning_order ASC
-            `,
-            [wordId]
-        );
-
-
-        res.json({
-
-            success:true,
-            meanings:rows
-
+        return res.json({
+            success: true,
+            total: meanings.length,
+            meanings
         });
 
-
-    } catch(error){
-
+    } catch (error) {
         console.error(
             "GET MEANINGS ERROR:",
             error
         );
 
+        return res.status(500).json({
+            success: false,
+            message:
+                "Failed to load dictionary meanings."
+        });
+    }
+}
 
-        res.status(500).json({
 
-            success:false,
-            message:"Failed to load meanings."
+// ============================================================
+// SEARCH DICTIONARY
+//
+// type:
+//     english
+//     rohingya_hanifi
+//
+// Latin/Roman Rohingya is NOT supported.
+// ============================================================
 
+async function searchDictionary(req, res) {
+    try {
+        const query =
+            String(
+                req.query.q || ""
+            ).trim();
+
+        const type =
+            req.query.type ===
+            "rohingya_hanifi"
+                ? "rohingya_hanifi"
+                : "english";
+
+        if (!query) {
+            const words =
+                await dictionaryModel.getAllWords();
+
+            return res.json({
+                success: true,
+                total: words.length,
+                words,
+                data: words
+            });
+        }
+
+        const words =
+            await dictionaryModel.searchWords(
+                query,
+                type
+            );
+
+        return res.json({
+            success: true,
+            total: words.length,
+            words,
+            data: words
         });
 
-    }
+    } catch (error) {
+        console.error(
+            "SEARCH DICTIONARY ERROR:",
+            error
+        );
 
+        return res.status(500).json({
+            success: false,
+            message:
+                "Dictionary search failed."
+        });
+    }
 }
+
+
+// ============================================================
+// EXPORT
+// ============================================================
+
+module.exports = {
+    getAllWords,
+    getWord,
+    addDictionary,
+    addMeaning,
+    getMeanings,
+    searchDictionary
+};

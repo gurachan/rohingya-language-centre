@@ -1,109 +1,196 @@
- // ==========================================
+// ============================================================
 // Rohingya Language Centre
 // Dictionary Meaning Model
-// ==========================================
+// ============================================================
 
+const db = require("../config/database");
 const exampleModel = require("./example.model");
 
 
-// ==========================================
-// Add Meaning
-// ==========================================
+// ============================================================
+// ADD MEANING
+// ============================================================
 
-async function addMeaning(connection, wordId, meaning) {
+async function addMeaning(
+    connection,
+    wordId,
+    meaning
+) {
+    const meaningOrder =
+        Number(meaning.meaning_order) || 1;
 
-    const [result] = await connection.query(
-        `
-        INSERT INTO dictionary_meanings
-        (
-            word_id,
-            meaning_order,
-            part_of_speech,
-            english_definition,
-            hanifi_meaning
-        )
-        VALUES
-        (?, ?, ?, ?, ?)
-        `,
-        [
-            wordId,
-            meaning.meaning_order,
-            meaning.part_of_speech,
-            meaning.english_definition,
-            meaning.hanifi_meaning
-        ]
-    );
+    const partOfSpeech =
+        String(
+            meaning.part_of_speech || ""
+        ).trim();
 
+    const englishDefinition =
+        String(
+            meaning.english_definition || ""
+        ).trim();
 
-    const meaningId = result.insertId;
+    const rohingyaHanifiMeaning =
+        String(
+            meaning.hanifi_meaning || ""
+        ).trim();
 
+    // --------------------------------------------------------
+    // Validation
+    // --------------------------------------------------------
 
-    // Add examples if provided
+    if (!wordId) {
+        throw new Error(
+            "Dictionary word ID is required."
+        );
+    }
+
+    if (!partOfSpeech) {
+        throw new Error(
+            "Part of speech is required."
+        );
+    }
+
+    if (!englishDefinition) {
+        throw new Error(
+            "English definition is required."
+        );
+    }
+
+    if (!rohingyaHanifiMeaning) {
+        throw new Error(
+            "Rohingya Hanifi meaning is required."
+        );
+    }
+
+    // --------------------------------------------------------
+    // Insert meaning
+    // --------------------------------------------------------
+
+    const [result] =
+        await connection.query(
+            `
+            INSERT INTO dictionary_meanings
+            (
+                word_id,
+                meaning_order,
+                part_of_speech,
+                english_definition,
+                hanifi_meaning
+            )
+            VALUES (?, ?, ?, ?, ?)
+            `,
+            [
+                wordId,
+                meaningOrder,
+                partOfSpeech,
+                englishDefinition,
+                rohingyaHanifiMeaning
+            ]
+        );
+
+    const meaningId =
+        result.insertId;
+
+    // --------------------------------------------------------
+    // Add examples
+    // --------------------------------------------------------
 
     if (
-        meaning.examples &&
+        Array.isArray(meaning.examples) &&
         meaning.examples.length > 0
     ) {
-
-        for (const example of meaning.examples) {
-
+        for (
+            const example
+            of meaning.examples
+        ) {
             await exampleModel.addExample(
                 connection,
                 meaningId,
                 example
             );
-
         }
-
     }
 
-
     return meaningId;
-
 }
 
 
-// ==========================================
-// Get Meanings By Word ID
-// ==========================================
+// ============================================================
+// GET MEANINGS BY WORD ID
+// ============================================================
 
 async function getMeaningsByWordId(
-    connection,
     wordId
 ) {
+    if (!wordId) {
+        return [];
+    }
 
-    const [rows] = await connection.query(
-        `
-        SELECT
-            id,
-            word_id,
-            meaning_order,
-            part_of_speech,
-            english_definition,
-            hanifi_meaning,
-            created_at,
-            updated_at
-        FROM dictionary_meanings
-        WHERE word_id = ?
-        ORDER BY meaning_order ASC, id ASC
-        `,
-        [wordId]
-    );
-
+    const [rows] =
+        await db.query(
+            `
+            SELECT
+                id,
+                word_id,
+                meaning_order,
+                part_of_speech,
+                english_definition,
+                hanifi_meaning,
+                created_at,
+                updated_at
+            FROM dictionary_meanings
+            WHERE word_id = ?
+            ORDER BY
+                meaning_order ASC,
+                id ASC
+            `,
+            [wordId]
+        );
 
     return rows;
-
 }
 
 
-// ==========================================
-// Export
-// ==========================================
+// ============================================================
+// GET ONE MEANING
+// ============================================================
+
+async function getMeaningById(
+    meaningId
+) {
+    if (!meaningId) {
+        return null;
+    }
+
+    const [rows] =
+        await db.query(
+            `
+            SELECT
+                id,
+                word_id,
+                meaning_order,
+                part_of_speech,
+                english_definition,
+                hanifi_meaning,
+                created_at,
+                updated_at
+            FROM dictionary_meanings
+            WHERE id = ?
+            LIMIT 1
+            `,
+            [meaningId]
+        );
+
+    return rows[0] || null;
+}
+
+
+// ============================================================
+// EXPORT
+// ============================================================
 
 module.exports = {
-
     addMeaning,
-
-    getMeaningsByWordId
-
+    getMeaningsByWordId,
+    getMeaningById
 };
