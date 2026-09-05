@@ -1,4 +1,4 @@
- // ==========================================
+// ==========================================
 // Rohingya Language Centre
 // Dictionary Admin Routes
 // ==========================================
@@ -22,6 +22,16 @@ router.get(
 
 
 // ==========================================
+// Get One Dictionary Word
+// ==========================================
+
+router.get(
+    "/:wordId",
+    dictionaryController.getWord
+);
+
+
+// ==========================================
 // Create New Dictionary Word
 // ==========================================
 
@@ -29,6 +39,17 @@ router.post(
     "/add",
     dictionaryController.addDictionary
 );
+
+
+// ==========================================
+// Update Existing Dictionary Word
+// ==========================================
+
+router.put(
+    "/:wordId",
+    dictionaryController.updateDictionary
+);
+
 
 // ==========================================
 // Get Meanings By Dictionary Word ID
@@ -38,6 +59,7 @@ router.get(
     "/:wordId/meanings",
     dictionaryController.getMeanings
 );
+
 
 // ==========================================
 // Add Meaning to Existing Dictionary Word

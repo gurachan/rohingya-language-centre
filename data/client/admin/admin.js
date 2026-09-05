@@ -67,25 +67,35 @@ function initializeTabs() {
     ];
 
     tabs.forEach((tab) => {
-        const button = document.getElementById(tab.button);
+        const button =
+            document.getElementById(tab.button);
 
         if (!button) {
             return;
         }
 
         button.addEventListener("click", () => {
-            showTab(tab.button, tab.content);
+            showTab(
+                tab.button,
+                tab.content
+            );
         });
     });
 
-    showTab("generalTab", "generalContent");
+    showTab(
+        "generalTab",
+        "generalContent"
+    );
 }
 
 // ============================================================
 // SHOW TAB
 // ============================================================
 
-function showTab(buttonId, contentId) {
+function showTab(
+    buttonId,
+    contentId
+) {
     const tabButtons = [
         "generalTab",
         "meaningsTab",
@@ -103,7 +113,8 @@ function showTab(buttonId, contentId) {
     ];
 
     tabButtons.forEach((id) => {
-        const button = document.getElementById(id);
+        const button =
+            document.getElementById(id);
 
         if (button) {
             button.classList.remove("active");
@@ -111,20 +122,23 @@ function showTab(buttonId, contentId) {
     });
 
     tabContents.forEach((id) => {
-        const content = document.getElementById(id);
+        const content =
+            document.getElementById(id);
 
         if (content) {
             content.style.display = "none";
         }
     });
 
-    const activeButton = document.getElementById(buttonId);
+    const activeButton =
+        document.getElementById(buttonId);
 
     if (activeButton) {
         activeButton.classList.add("active");
     }
 
-    const activeContent = document.getElementById(contentId);
+    const activeContent =
+        document.getElementById(contentId);
 
     if (activeContent) {
         activeContent.style.display = "block";
@@ -134,7 +148,9 @@ function showTab(buttonId, contentId) {
         updateMeaningWordDisplay();
 
         if (currentWordId) {
-            loadMeanings(currentWordId);
+            loadMeanings(
+                currentWordId
+            );
         }
     }
 }
@@ -145,47 +161,65 @@ function showTab(buttonId, contentId) {
 // General information contains:
 //
 // English word
-// Rohingya Hanifi word
 // Category
 // British IPA
 // American IPA
 // Status
 //
-// Part of speech does NOT belong here.
+// Part of speech belongs to dictionary_meanings.
 // ============================================================
 
 function initializeGeneralForm() {
-    const saveButton = document.getElementById("saveGeneral");
+    const saveButton =
+        document.getElementById(
+            "saveGeneral"
+        );
 
     if (!saveButton) {
         return;
     }
 
-    saveButton.addEventListener("click", saveWord);
+    saveButton.addEventListener(
+        "click",
+        saveWord
+    );
 }
 
 // ============================================================
 // SAVE DICTIONARY WORD
+//
+// New word:
+//     POST /api/admin/dictionary/add
+//
+// Existing word:
+//     PUT /api/admin/dictionary/:wordId
 // ============================================================
 
 async function saveWord() {
     const englishWordElement =
-        document.getElementById("englishWord");
-
-    const hanifiWordElement =
-        document.getElementById("hanifiWord");
+        document.getElementById(
+            "englishWord"
+        );
 
     const categoryElement =
-        document.getElementById("category");
+        document.getElementById(
+            "category"
+        );
 
     const ipaUKElement =
-        document.getElementById("ipaUK");
+        document.getElementById(
+            "ipaUK"
+        );
 
     const ipaUSElement =
-        document.getElementById("ipaUS");
+        document.getElementById(
+            "ipaUS"
+        );
 
     const statusElement =
-        document.getElementById("status");
+        document.getElementById(
+            "status"
+        );
 
     // --------------------------------------------------------
     // Required elements
@@ -215,11 +249,6 @@ async function saveWord() {
 
     const englishWord =
         englishWordElement.value.trim();
-
-    const hanifiWord =
-        hanifiWordElement
-            ? hanifiWordElement.value.trim()
-            : "";
 
     const categoryId =
         categoryElement.value;
@@ -272,12 +301,8 @@ async function saveWord() {
     // --------------------------------------------------------
 
     const dictionaryData = {
-        english_word: englishWord,
-
-        hanifi_word: hanifiWord || null,
-
-        category_id:
-            Number(categoryId),
+        english_word:
+            englishWord,
 
         ipa_uk:
             ipaUK || null,
@@ -285,12 +310,48 @@ async function saveWord() {
         ipa_us:
             ipaUS || null,
 
+        category_id:
+            Number(categoryId),
+
         status
     };
 
     console.log(
-        "Saving dictionary word:",
+        "Dictionary data:",
         dictionaryData
+    );
+
+    // --------------------------------------------------------
+    // Determine whether this is a new word
+    // or an existing word
+    // --------------------------------------------------------
+
+    const isEditing =
+        Boolean(currentWordId);
+
+    const url =
+        isEditing
+            ? `${API}/${currentWordId}`
+            : `${API}/add`;
+
+    const method =
+        isEditing
+            ? "PUT"
+            : "POST";
+
+    console.log(
+        "Dictionary save mode:",
+        isEditing
+            ? "UPDATE"
+            : "CREATE"
+    );
+
+    console.log(
+        "Dictionary request:",
+        {
+            url,
+            method
+        }
     );
 
     // --------------------------------------------------------
@@ -298,22 +359,23 @@ async function saveWord() {
     // --------------------------------------------------------
 
     try {
-        const response = await fetch(
-            `${API}/add`,
-            {
-                method: "POST",
+        const response =
+            await fetch(
+                url,
+                {
+                    method,
 
-                headers: {
-                    "Content-Type":
-                        "application/json"
-                },
+                    headers: {
+                        "Content-Type":
+                            "application/json"
+                    },
 
-                body:
-                    JSON.stringify(
-                        dictionaryData
-                    )
-            }
-        );
+                    body:
+                        JSON.stringify(
+                            dictionaryData
+                        )
+                }
+            );
 
         const result =
             await response.json();
@@ -334,32 +396,36 @@ async function saveWord() {
         }
 
         // ----------------------------------------------------
-        // Save current word ID
+        // Keep current word ID
         // ----------------------------------------------------
 
-        currentWordId =
-            result.wordId ||
-            result.word_id ||
-            result.dictionaryId ||
-            result.dictionary_id ||
-            result.id ||
-            null;
-
-        if (
-            !currentWordId &&
-            result.word &&
-            result.word.id
-        ) {
+        if (!isEditing) {
             currentWordId =
-                result.word.id;
+                result.wordId ||
+                result.word_id ||
+                result.dictionaryId ||
+                result.dictionary_id ||
+                result.id ||
+                null;
+
+            if (
+                !currentWordId &&
+                result.word &&
+                result.word.id
+            ) {
+                currentWordId =
+                    result.word.id;
+            }
         }
 
         // ----------------------------------------------------
-        // Success
+        // Success message
         // ----------------------------------------------------
 
         alert(
-            "Dictionary word saved successfully."
+            isEditing
+                ? "Dictionary word updated successfully."
+                : "Dictionary word created successfully."
         );
 
         console.log(
@@ -422,7 +488,9 @@ async function loadDictionaryWords() {
             result.words ||
             [];
 
-        renderDictionaryWords(words);
+        renderDictionaryWords(
+            words
+        );
 
     } catch (error) {
         console.error(
@@ -488,6 +556,7 @@ function renderDictionaryWords(words) {
             word.english_word || "";
 
         const hanifiWord =
+            word.rohingya_hanifi_word ||
             word.hanifi_word ||
             word.rohingya_hanifi ||
             "";
@@ -506,11 +575,15 @@ function renderDictionaryWords(words) {
                 ${escapeHtml(englishWord)}
             </div>
 
-            <div class="dictionary-word-hanifi">
-                ${escapeHtml(
-                    hanifiWord || "—"
-                )}
-            </div>
+            ${
+                hanifiWord
+                    ? `
+                    <div class="dictionary-word-hanifi">
+                        ${escapeHtml(hanifiWord)}
+                    </div>
+                    `
+                    : ""
+            }
 
             <div>
                 <strong>British IPA:</strong>
@@ -537,7 +610,9 @@ function renderDictionaryWords(words) {
         item.addEventListener(
             "click",
             () => {
-                selectDictionaryWord(word);
+                selectDictionaryWord(
+                    word
+                );
             }
         );
 
@@ -574,22 +649,6 @@ function selectDictionaryWord(word) {
     if (englishWord) {
         englishWord.value =
             word.english_word || "";
-    }
-
-    // --------------------------------------------------------
-    // Rohingya Hanifi
-    // --------------------------------------------------------
-
-    const hanifiWord =
-        document.getElementById(
-            "hanifiWord"
-        );
-
-    if (hanifiWord) {
-        hanifiWord.value =
-            word.hanifi_word ||
-            word.rohingya_hanifi ||
-            "";
     }
 
     // --------------------------------------------------------
@@ -804,7 +863,7 @@ async function saveMeaning() {
 
     if (!hanifiMeaning) {
         alert(
-            "Please enter the Hanifi meaning."
+            "Please enter the Rohingya Hanifi meaning."
         );
 
         hanifiMeaningElement.focus();
@@ -1131,38 +1190,14 @@ function updateMeaningWordDisplay() {
             "englishWord"
         );
 
-    const hanifiWord =
-        document.getElementById(
-            "hanifiWord"
-        );
-
     const english =
         englishWord
             ? englishWord.value.trim()
             : "";
 
-    const hanifi =
-        hanifiWord
-            ? hanifiWord.value.trim()
-            : "";
-
-    if (english && hanifi) {
-        display.textContent =
-            `${english} — ${hanifi}`;
-
-        return;
-    }
-
     if (english) {
         display.textContent =
             english;
-
-        return;
-    }
-
-    if (hanifi) {
-        display.textContent =
-            hanifi;
 
         return;
     }
@@ -1178,7 +1213,7 @@ function updateMeaningWordDisplay() {
 // 1. English
 // 2. Rohingya Hanifi
 //
-// Latin/Roman is NOT used.
+// Latin/Roman Rohingya is NOT used.
 // ============================================================
 
 function initializeSearch() {
@@ -1245,12 +1280,14 @@ function searchDictionary(
 
     if (!query) {
         loadDictionaryWords();
+
         return;
     }
 
     const searchType =
+        type === "rohingya_hanifi" ||
         type === "hanifi"
-            ? "hanifi"
+            ? "rohingya_hanifi"
             : "english";
 
     console.log(
@@ -1260,19 +1297,6 @@ function searchDictionary(
             type: searchType
         }
     );
-
-    /*
-     * Search API will be connected here.
-     *
-     * Expected future endpoints:
-     *
-     * /api/admin/dictionary/search?english=...
-     *
-     * /api/admin/dictionary/search?hanifi=...
-     *
-     * For now, perform local filtering
-     * using the currently loaded dictionary.
-     */
 
     searchDictionaryLocally(
         query,
@@ -1319,14 +1343,17 @@ async function searchDictionaryLocally(
             words.filter((word) => {
                 if (
                     searchType ===
-                    "hanifi"
+                    "rohingya_hanifi"
                 ) {
                     const hanifi =
+                        word.rohingya_hanifi_word ||
                         word.hanifi_word ||
                         word.rohingya_hanifi ||
                         "";
 
-                    return hanifi
+                    return String(
+                        hanifi
+                    )
                         .toLowerCase()
                         .includes(
                             normalizedQuery
@@ -1337,7 +1364,9 @@ async function searchDictionaryLocally(
                     word.english_word ||
                     "";
 
-                return english
+                return String(
+                    english
+                )
                     .toLowerCase()
                     .includes(
                         normalizedQuery
@@ -1368,11 +1397,6 @@ function clearGeneralForm() {
             "englishWord"
         );
 
-    const hanifiWord =
-        document.getElementById(
-            "hanifiWord"
-        );
-
     const category =
         document.getElementById(
             "category"
@@ -1395,10 +1419,6 @@ function clearGeneralForm() {
 
     if (englishWord) {
         englishWord.value = "";
-    }
-
-    if (hanifiWord) {
-        hanifiWord.value = "";
     }
 
     if (category) {
