@@ -1,4 +1,10 @@
+-- ==========================================
+-- 001 USERS TABLE
+-- Rohingya Language Centre
+-- ==========================================
+
 CREATE TABLE users (
+
     id INT AUTO_INCREMENT PRIMARY KEY,
 
     full_name VARCHAR(150) NOT NULL,
@@ -16,9 +22,8 @@ CREATE TABLE users (
         'reviewer',
         'audio_editor',
         'image_editor',
-        'registered_user',
-        'guest'
-    ) DEFAULT 'registered_user',
+        'viewer'
+    ) DEFAULT 'viewer',
 
     status ENUM(
         'active',
@@ -31,5 +36,6 @@ CREATE TABLE users (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    ON UPDATE CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP
+
 );

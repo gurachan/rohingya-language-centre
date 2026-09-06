@@ -1,15 +1,12 @@
 -- ==========================================
 -- 010 UPDATE EXAMPLES TABLE
+-- Rohingya Language Centre
+-- Dictionary V1
 -- ==========================================
 
-ALTER TABLE examples
-ADD CONSTRAINT fk_example_meaning
-FOREIGN KEY (meaning_id)
-REFERENCES dictionary_meanings(id)
-ON DELETE CASCADE;
-
-ALTER TABLE examples
-DROP FOREIGN KEY fk_example_word;
-
-ALTER TABLE examples
-DROP COLUMN word_id;
+-- Examples are now created correctly in
+-- migration 004 using meaning_id.
+--
+-- This migration is intentionally empty.
+-- It is retained to preserve the migration
+-- numbering and project history.

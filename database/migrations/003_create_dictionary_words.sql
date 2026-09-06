@@ -1,6 +1,7 @@
- -- ==========================================
+-- ==========================================
 -- 003 DICTIONARY WORDS TABLE
--- Rohingya Language Centre (RLC) Version 1.0
+-- Rohingya Language Centre
+-- Dictionary V1
 -- ==========================================
 
 CREATE TABLE dictionary_words (
@@ -9,28 +10,17 @@ CREATE TABLE dictionary_words (
 
     english_word VARCHAR(255) NOT NULL,
 
-    ipa VARCHAR(255),
+    rohingya_hanifi_word VARCHAR(255) NULL,
 
-    part_of_speech ENUM(
-        'noun',
-        'verb',
-        'adjective',
-        'adverb',
-        'pronoun',
-        'preposition',
-        'conjunction',
-        'interjection',
-        'phrase',
-        'idiom',
-        'abbreviation',
-        'other'
-    ) NOT NULL,
+    slug VARCHAR(255) NOT NULL UNIQUE,
 
+    ipa_uk VARCHAR(255) NULL,
 
-    category_id INT,
+    ipa_us VARCHAR(255) NULL,
 
-    created_by INT,
+    category_id INT NULL,
 
+    created_by INT NULL,
 
     status ENUM(
         'draft',
@@ -39,33 +29,21 @@ CREATE TABLE dictionary_words (
         'archived'
     ) DEFAULT 'draft',
 
-
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-
 
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP,
 
-
     CONSTRAINT fk_dictionary_category
-
         FOREIGN KEY (category_id)
-
         REFERENCES categories(id)
-
         ON DELETE SET NULL
-
         ON UPDATE CASCADE,
 
-
     CONSTRAINT fk_dictionary_creator
-
         FOREIGN KEY (created_by)
-
         REFERENCES users(id)
-
         ON DELETE SET NULL
-
         ON UPDATE CASCADE
 
 );

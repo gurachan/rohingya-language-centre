@@ -1,4 +1,4 @@
- // ============================================================
+// ============================================================
 // Rohingya Language Centre
 // Dictionary Admin Controller
 // ============================================================
@@ -296,6 +296,25 @@ async function updateDictionary(req, res) {
         }
 
         // ----------------------------------------------------
+        // Preserve the existing Rohingya Hanifi word when
+        // the frontend does not send that field.
+        // ----------------------------------------------------
+
+        const updatedHanifiWord =
+            Object.prototype.hasOwnProperty.call(
+                req.body,
+                "rohingya_hanifi_word"
+            )
+                ? (
+                    rohingya_hanifi_word
+                        ? String(
+                            rohingya_hanifi_word
+                        ).trim()
+                        : null
+                )
+                : existingWord.rohingya_hanifi_word;
+
+        // ----------------------------------------------------
         // Update dictionary word
         // ----------------------------------------------------
 
@@ -310,11 +329,7 @@ async function updateDictionary(req, res) {
                         ).trim(),
 
                     rohingya_hanifi_word:
-                        rohingya_hanifi_word
-                            ? String(
-                                rohingya_hanifi_word
-                            ).trim()
-                            : null,
+                        updatedHanifiWord,
 
                     ipa_uk:
                         ipa_uk
