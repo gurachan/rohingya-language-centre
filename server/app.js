@@ -1,4 +1,4 @@
- // ==========================================
+// ==========================================
 // Rohingya Language Centre
 // Main Express Application
 // ==========================================
@@ -15,6 +15,7 @@ const path = require("path");
 
 const dictionaryRoutes = require("./routes/dictionary.routes");
 const adminDictionaryRoutes = require("./admin/dictionary.routes");
+const authRoutes = require("./auth/auth.routes");
 
 dotenv.config();
 
@@ -55,6 +56,7 @@ app.use(morgan("dev"));
 // API Routes
 // ==========================================
 
+app.use("/api/auth", authRoutes);
 app.use("/api/dictionary", dictionaryRoutes);
 app.use("/api/admin/dictionary", adminDictionaryRoutes);
 

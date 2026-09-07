@@ -1,4 +1,4 @@
- const db = require("../config/database");
+const db = require("../config/database");
 
 async function findWord(word) {
 
@@ -6,7 +6,9 @@ async function findWord(word) {
         SELECT
             dw.id AS word_id,
             dw.english_word,
-            dw.ipa,
+            dw.rohingya_hanifi_word,
+            dw.ipa_uk,
+            dw.ipa_us,
 
             dm.id AS meaning_id,
             dm.meaning_order,
@@ -30,11 +32,14 @@ async function findWord(word) {
         AND dw.status = 'published'
 
         ORDER BY
-            dm.meaning_order,
-            e.id;
+            dm.meaning_order ASC,
+            e.id ASC;
     `;
 
-    const [rows] = await db.query(query, [word]);
+    const [rows] = await db.query(
+        query,
+        [word]
+    );
 
     return rows;
 }
