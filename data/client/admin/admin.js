@@ -1,7 +1,7 @@
 // ============================================================
 // Rohingya Language Centre
 // RLCMS Admin JavaScript
-// Authentication + Dictionary Admin
+// Authentication + Dashboard + Dictionary Admin + Navigation
 // ============================================================
 
 "use strict";
@@ -28,10 +28,133 @@ let currentWordId = null;
 
 document.addEventListener("DOMContentLoaded", () => {
 
+    initializeAdminNavigation();
+
     initializeLoginPage();
+
+    initializeDashboardPage();
+
     initializeDictionaryPage();
 
 });
+
+// ============================================================
+// ADMIN NAVIGATION
+// ============================================================
+
+function initializeAdminNavigation() {
+
+    const sidebar =
+        document.querySelector(".sidebar");
+
+    if (!sidebar) {
+        return;
+    }
+
+    const navigationMap = {
+        "Dashboard": "dashboard.html",
+        "Dictionary": "dictionary.html",
+        "Users": "users.html",
+        "Public Users": "users.html",
+        "Settings": "settings.html",
+        "History": "history.html",
+        "Security": "security.html",
+        "Developers / Staff": "developers.html",
+        "Activity / Audit": "activity.html"
+    };
+
+    const items =
+        sidebar.querySelectorAll("li");
+
+    items.forEach((item) => {
+
+        const label =
+            item.textContent
+                .trim()
+                .replace(/\s+/g, " ");
+
+        const destination =
+            navigationMap[label];
+
+        if (!destination) {
+            return;
+        }
+
+        const link =
+            item.querySelector("a");
+
+        if (link) {
+
+            link.addEventListener(
+                "click",
+                (event) => {
+
+                    event.preventDefault();
+
+                    window.location.href =
+                        destination;
+
+                }
+            );
+
+        } else {
+
+            item.style.cursor =
+                "pointer";
+
+            item.setAttribute(
+                "role",
+                "link"
+            );
+
+            item.addEventListener(
+                "click",
+                () => {
+
+                    window.location.href =
+                        destination;
+
+                }
+            );
+
+        }
+
+    });
+
+    initializeLogoutButton();
+
+}
+
+// ============================================================
+// LOGOUT
+// ============================================================
+
+function initializeLogoutButton() {
+
+    const logoutButton =
+        document.getElementById(
+            "logoutButton"
+        );
+
+    if (!logoutButton) {
+        return;
+    }
+
+    logoutButton.addEventListener(
+        "click",
+        (event) => {
+
+            event.preventDefault();
+
+            clearAuthentication();
+
+            window.location.href =
+                "login.html";
+
+        }
+    );
+
+}
 
 // ============================================================
 // AUTHENTICATION STORAGE
@@ -39,13 +162,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
 function getToken() {
 
-    return localStorage.getItem(TOKEN_KEY);
+    return localStorage.getItem(
+        TOKEN_KEY
+    );
 
 }
 
+// ============================================================
+
 function getStoredUser() {
 
-    const user = localStorage.getItem(USER_KEY);
+    const user =
+        localStorage.getItem(
+            USER_KEY
+        );
 
     if (!user) {
         return null;
@@ -68,7 +198,12 @@ function getStoredUser() {
 
 }
 
-function saveAuthentication(token, user) {
+// ============================================================
+
+function saveAuthentication(
+    token,
+    user
+) {
 
     localStorage.setItem(
         TOKEN_KEY,
@@ -81,6 +216,8 @@ function saveAuthentication(token, user) {
     );
 
 }
+
+// ============================================================
 
 function clearAuthentication() {
 
@@ -103,7 +240,8 @@ async function apiRequest(
     options = {}
 ) {
 
-    const token = getToken();
+    const token =
+        getToken();
 
     const headers = {
         ...(options.headers || {})
@@ -323,6 +461,452 @@ async function handleLogin(event) {
 }
 
 // ============================================================
+// AUTHENTICATION CHECK
+// ============================================================
+
+function requireAuthentication() {
+
+    const token =
+        getToken();
+
+    if (!token) {
+
+        window.location.href =
+            "login.html";
+
+        return false;
+
+    }
+
+    return true;
+
+}
+
+// ============================================================
+// DASHBOARD PAGE
+// ============================================================
+
+function initializeDashboardPage() {
+
+    const totalWords =
+        document.getElementById(
+            "totalWords"
+        );
+
+    const publishedWords =
+        document.getElementById(
+            "publishedWords"
+        );
+
+    const draftWords =
+        document.getElementById(
+            "draftWords"
+        );
+
+    const pendingWords =
+        document.getElementById(
+            "pendingWords"
+        );
+
+    const recentWords =
+        document.getElementById(
+            "recentWords"
+        );
+
+    const openDictionaryButton =
+        document.getElementById(
+            "openDictionary"
+        );
+
+    const addDictionaryWordButton =
+        document.getElementById(
+            "addDictionaryWord"
+        );
+
+    const hasDashboard =
+        totalWords ||
+        publishedWords ||
+        draftWords ||
+        pendingWords ||
+        recentWords ||
+        openDictionaryButton ||
+        addDictionaryWordButton;
+
+    if (!hasDashboard) {
+        return;
+    }
+
+    if (!requireAuthentication()) {
+        return;
+    }
+
+    if (openDictionaryButton) {
+
+        openDictionaryButton.addEventListener(
+            "click",
+            () => {
+
+                window.location.href =
+                    "dictionary.html";
+
+            }
+        );
+
+    }
+
+    if (addDictionaryWordButton) {
+
+        addDictionaryWordButton.addEventListener(
+            "click",
+            () => {
+
+                window.location.href =
+                    "dictionary.html?new=1";
+
+            }
+        );
+
+    }
+
+    loadDashboardData();
+
+}
+
+// ============================================================
+// LOAD DASHBOARD DATA
+// ============================================================
+
+async function loadDashboardData() {
+
+    const recentWords =
+        document.getElementById(
+            "recentWords"
+        );
+
+    if (recentWords) {
+
+        recentWords.innerHTML =
+            "<p>Loading dictionary words...</p>";
+
+    }
+
+    try {
+
+        const {
+            response,
+            result
+        } =
+            await apiRequest(
+                `${DICTIONARY_API}/words`,
+                {
+                    method: "GET"
+                }
+            );
+
+        console.log(
+            "Dashboard dictionary response:",
+            result
+        );
+
+        if (
+            !response.ok ||
+            !result ||
+            !result.success
+        ) {
+
+            throw new Error(
+                result &&
+                result.message
+                    ? result.message
+                    : "Failed to load dashboard data."
+            );
+
+        }
+
+        const words =
+            Array.isArray(result.data)
+                ? result.data
+                : Array.isArray(result.words)
+                    ? result.words
+                    : [];
+
+        updateDashboardStatistics(
+            words
+        );
+
+        renderRecentDictionaryWords(
+            words
+        );
+
+    } catch (error) {
+
+        console.error(
+            "Dashboard data error:",
+            error
+        );
+
+        updateDashboardStatistics(
+            []
+        );
+
+        if (recentWords) {
+
+            recentWords.innerHTML =
+                `
+                    <p>
+                        Unable to load dictionary words.
+                    </p>
+                `;
+
+        }
+
+    }
+
+}
+
+// ============================================================
+// UPDATE DASHBOARD STATISTICS
+// ============================================================
+
+function updateDashboardStatistics(
+    words
+) {
+
+    const totalWords =
+        document.getElementById(
+            "totalWords"
+        );
+
+    const publishedWords =
+        document.getElementById(
+            "publishedWords"
+        );
+
+    const draftWords =
+        document.getElementById(
+            "draftWords"
+        );
+
+    const pendingWords =
+        document.getElementById(
+            "pendingWords"
+        );
+
+    const safeWords =
+        Array.isArray(words)
+            ? words
+            : [];
+
+    const publishedCount =
+        safeWords.filter(
+            (word) =>
+                word.status === "published"
+        ).length;
+
+    const draftCount =
+        safeWords.filter(
+            (word) =>
+                word.status === "draft"
+        ).length;
+
+    const pendingCount =
+        safeWords.filter(
+            (word) =>
+                word.status === "pending_review"
+        ).length;
+
+    if (totalWords) {
+
+        totalWords.textContent =
+            safeWords.length;
+
+    }
+
+    if (publishedWords) {
+
+        publishedWords.textContent =
+            publishedCount;
+
+    }
+
+    if (draftWords) {
+
+        draftWords.textContent =
+            draftCount;
+
+    }
+
+    if (pendingWords) {
+
+        pendingWords.textContent =
+            pendingCount;
+
+    }
+
+}
+
+// ============================================================
+// RECENT DICTIONARY WORDS
+// ============================================================
+
+function renderRecentDictionaryWords(
+    words
+) {
+
+    const container =
+        document.getElementById(
+            "recentWords"
+        );
+
+    if (!container) {
+        return;
+    }
+
+    const safeWords =
+        Array.isArray(words)
+            ? words
+            : [];
+
+    if (
+        safeWords.length === 0
+    ) {
+
+        container.innerHTML =
+            `
+                <p>
+                    No dictionary words found.
+                </p>
+            `;
+
+        return;
+
+    }
+
+    const recent =
+        safeWords
+            .slice()
+            .sort(
+                (a, b) => {
+
+                    const dateA =
+                        new Date(
+                            a.updated_at ||
+                            a.created_at ||
+                            0
+                        ).getTime();
+
+                    const dateB =
+                        new Date(
+                            b.updated_at ||
+                            b.created_at ||
+                            0
+                        ).getTime();
+
+                    return dateB - dateA;
+
+                }
+            )
+            .slice(0, 10);
+
+    container.innerHTML = "";
+
+    recent.forEach(
+        (word) => {
+
+            const item =
+                document.createElement(
+                    "button"
+                );
+
+            item.type =
+                "button";
+
+            item.className =
+                "recent-word-item";
+
+            item.dataset.wordId =
+                word.id;
+
+            const englishWord =
+                word.english_word ||
+                "Unnamed word";
+
+            const hanifiWord =
+                word.rohingya_hanifi_word ||
+                "";
+
+            const status =
+                word.status ||
+                "draft";
+
+            item.innerHTML =
+                `
+                    <div class="recent-word-name">
+                        ${escapeHtml(
+                            englishWord
+                        )}
+                    </div>
+
+                    ${
+                        hanifiWord
+                            ? `
+                                <div class="recent-word-hanifi">
+                                    ${escapeHtml(
+                                        hanifiWord
+                                    )}
+                                </div>
+                            `
+                            : ""
+                    }
+
+                    <div class="recent-word-status">
+                        Status:
+                        ${escapeHtml(
+                            status
+                        )}
+                    </div>
+                `;
+
+            item.addEventListener(
+                "click",
+                () => {
+
+                    openDictionaryWord(
+                        word.id
+                    );
+
+                }
+            );
+
+            container.appendChild(
+                item
+            );
+
+        }
+    );
+
+}
+
+// ============================================================
+// OPEN DICTIONARY WORD FROM DASHBOARD
+// ============================================================
+
+function openDictionaryWord(
+    wordId
+) {
+
+    if (!wordId) {
+        return;
+    }
+
+    window.location.href =
+        `dictionary.html?word=${encodeURIComponent(
+            wordId
+        )}`;
+
+}
+
+// ============================================================
 // DICTIONARY PAGE
 // ============================================================
 
@@ -352,6 +936,10 @@ function initializeDictionaryPage() {
         return;
     }
 
+    if (!requireAuthentication()) {
+        return;
+    }
+
     initializeTabs();
 
     initializeGeneralForm();
@@ -360,29 +948,270 @@ function initializeDictionaryPage() {
 
     initializeSearch();
 
+    initializeNewWordButton();
+
     loadDictionaryWords();
+
+    initializeDictionaryQuery();
 
 }
 
 // ============================================================
-// AUTHENTICATION CHECK
+// DICTIONARY URL QUERY
 // ============================================================
 
-function requireAuthentication() {
+function initializeDictionaryQuery() {
 
-    const token =
-        getToken();
+    const params =
+        new URLSearchParams(
+            window.location.search
+        );
 
-    if (!token) {
+    const newWord =
+        params.get("new");
 
-        window.location.href =
-            "login.html";
+    const wordId =
+        params.get("word");
 
-        return false;
+    if (newWord === "1") {
+
+        currentWordId =
+            null;
+
+        clearDictionaryForm();
+
+        updateMeaningWordDisplay();
+
+        const meaningsList =
+            document.getElementById(
+                "meaningsList"
+            );
+
+        if (meaningsList) {
+
+            meaningsList.innerHTML =
+                `
+                    <h3>Existing Meanings</h3>
+                    <p>No word selected.</p>
+                `;
+
+        }
+
+        showTab(
+            "generalTab",
+            "generalContent"
+        );
+
+        return;
 
     }
 
-    return true;
+    if (wordId) {
+
+        const numericWordId =
+            Number(wordId);
+
+        if (
+            Number.isInteger(
+                numericWordId
+            ) &&
+            numericWordId > 0
+        ) {
+
+            loadAndSelectDictionaryWord(
+                numericWordId
+            );
+
+        }
+
+    }
+
+}
+
+// ============================================================
+// LOAD AND SELECT DICTIONARY WORD
+// ============================================================
+
+async function loadAndSelectDictionaryWord(
+    wordId
+) {
+
+    try {
+
+        const {
+            response,
+            result
+        } =
+            await apiRequest(
+                `${DICTIONARY_API}/${wordId}`,
+                {
+                    method: "GET"
+                }
+            );
+
+        if (
+            !response.ok ||
+            !result ||
+            !result.success
+        ) {
+
+            throw new Error(
+                result &&
+                result.message
+                    ? result.message
+                    : "Unable to load dictionary word."
+            );
+
+        }
+
+        const word =
+            result.word ||
+            result.data;
+
+        if (!word) {
+
+            throw new Error(
+                "Dictionary word was not returned."
+            );
+
+        }
+
+        await selectDictionaryWord(
+            word
+        );
+
+    } catch (error) {
+
+        console.error(
+            "Load selected dictionary word error:",
+            error
+        );
+
+        alert(
+            error.message ||
+            "Unable to load dictionary word."
+        );
+
+    }
+
+}
+
+// ============================================================
+// NEW WORD BUTTON
+// ============================================================
+
+function initializeNewWordButton() {
+
+    const button =
+        document.getElementById(
+            "newDictionaryWord"
+        );
+
+    if (!button) {
+        return;
+    }
+
+    button.addEventListener(
+        "click",
+        () => {
+
+            currentWordId =
+                null;
+
+            clearDictionaryForm();
+
+            updateMeaningWordDisplay();
+
+            const meaningsList =
+                document.getElementById(
+                    "meaningsList"
+                );
+
+            if (meaningsList) {
+
+                meaningsList.innerHTML =
+                    `
+                        <h3>Existing Meanings</h3>
+                        <p>No word selected.</p>
+                    `;
+
+            }
+
+            showTab(
+                "generalTab",
+                "generalContent"
+            );
+
+        }
+    );
+
+}
+
+// ============================================================
+// CLEAR DICTIONARY FORM
+// ============================================================
+
+function clearDictionaryForm() {
+
+    const englishWord =
+        document.getElementById(
+            "englishWord"
+        );
+
+    const category =
+        document.getElementById(
+            "category"
+        );
+
+    const ipaUK =
+        document.getElementById(
+            "ipaUK"
+        );
+
+    const ipaUS =
+        document.getElementById(
+            "ipaUS"
+        );
+
+    const status =
+        document.getElementById(
+            "status"
+        );
+
+    if (englishWord) {
+
+        englishWord.value =
+            "";
+
+    }
+
+    if (category) {
+
+        category.value =
+            "";
+
+    }
+
+    if (ipaUK) {
+
+        ipaUK.value =
+            "";
+
+    }
+
+    if (ipaUS) {
+
+        ipaUS.value =
+            "";
+
+    }
+
+    if (status) {
+
+        status.value =
+            "draft";
+
+    }
 
 }
 
@@ -415,30 +1244,32 @@ function initializeTabs() {
         }
     ];
 
-    tabs.forEach((tab) => {
+    tabs.forEach(
+        (tab) => {
 
-        const button =
-            document.getElementById(
-                tab.button
-            );
-
-        if (!button) {
-            return;
-        }
-
-        button.addEventListener(
-            "click",
-            () => {
-
-                showTab(
-                    tab.button,
-                    tab.content
+            const button =
+                document.getElementById(
+                    tab.button
                 );
 
+            if (!button) {
+                return;
             }
-        );
 
-    });
+            button.addEventListener(
+                "click",
+                () => {
+
+                    showTab(
+                        tab.button,
+                        tab.content
+                    );
+
+                }
+            );
+
+        }
+    );
 
     showTab(
         "generalTab",
@@ -472,34 +1303,38 @@ function showTab(
         "historyContent"
     ];
 
-    tabButtons.forEach((id) => {
+    tabButtons.forEach(
+        (id) => {
 
-        const button =
-            document.getElementById(id);
+            const button =
+                document.getElementById(id);
 
-        if (button) {
+            if (button) {
 
-            button.classList.remove(
-                "active"
-            );
+                button.classList.remove(
+                    "active"
+                );
 
-        }
-
-    });
-
-    tabContents.forEach((id) => {
-
-        const content =
-            document.getElementById(id);
-
-        if (content) {
-
-            content.style.display =
-                "none";
+            }
 
         }
+    );
 
-    });
+    tabContents.forEach(
+        (id) => {
+
+            const content =
+                document.getElementById(id);
+
+            if (content) {
+
+                content.style.display =
+                    "none";
+
+            }
+
+        }
+    );
 
     const activeButton =
         document.getElementById(
@@ -840,7 +1675,9 @@ async function loadDictionaryWords() {
 // RENDER DICTIONARY WORDS
 // ============================================================
 
-function renderDictionaryWords(words) {
+function renderDictionaryWords(
+    words
+) {
 
     const possibleContainers = [
         "dictionaryWords",
@@ -887,74 +1724,80 @@ function renderDictionaryWords(words) {
 
     }
 
-    words.forEach((word) => {
+    words.forEach(
+        (word) => {
 
-        const item =
-            document.createElement(
-                "button"
-            );
-
-        item.type = "button";
-
-        item.className =
-            "dictionary-word-item";
-
-        item.dataset.wordId =
-            word.id;
-
-        const englishWord =
-            word.english_word || "";
-
-        const hanifiWord =
-            word.rohingya_hanifi_word ||
-            "";
-
-        const status =
-            word.status || "";
-
-        item.innerHTML = `
-            <div class="dictionary-word-name">
-                ${escapeHtml(
-                    englishWord
-                )}
-            </div>
-
-            ${
-                hanifiWord
-                    ? `
-                        <div class="dictionary-word-hanifi">
-                            ${escapeHtml(
-                                hanifiWord
-                            )}
-                        </div>
-                    `
-                    : ""
-            }
-
-            <div class="dictionary-word-status">
-                Status:
-                ${escapeHtml(
-                    status || "—"
-                )}
-            </div>
-        `;
-
-        item.addEventListener(
-            "click",
-            () => {
-
-                selectDictionaryWord(
-                    word
+            const item =
+                document.createElement(
+                    "button"
                 );
 
-            }
-        );
+            item.type =
+                "button";
 
-        container.appendChild(
-            item
-        );
+            item.className =
+                "dictionary-word-item";
 
-    });
+            item.dataset.wordId =
+                word.id;
+
+            const englishWord =
+                word.english_word ||
+                "";
+
+            const hanifiWord =
+                word.rohingya_hanifi_word ||
+                "";
+
+            const status =
+                word.status ||
+                "";
+
+            item.innerHTML =
+                `
+                    <div class="dictionary-word-name">
+                        ${escapeHtml(
+                            englishWord
+                        )}
+                    </div>
+
+                    ${
+                        hanifiWord
+                            ? `
+                                <div class="dictionary-word-hanifi">
+                                    ${escapeHtml(
+                                        hanifiWord
+                                    )}
+                                </div>
+                            `
+                            : ""
+                    }
+
+                    <div class="dictionary-word-status">
+                        Status:
+                        ${escapeHtml(
+                            status || "—"
+                        )}
+                    </div>
+                `;
+
+            item.addEventListener(
+                "click",
+                () => {
+
+                    selectDictionaryWord(
+                        word
+                    );
+
+                }
+            );
+
+            container.appendChild(
+                item
+            );
+
+        }
+    );
 
 }
 
@@ -962,7 +1805,9 @@ function renderDictionaryWords(words) {
 // SELECT DICTIONARY WORD
 // ============================================================
 
-async function selectDictionaryWord(word) {
+async function selectDictionaryWord(
+    word
+) {
 
     if (
         !word ||
@@ -1007,35 +1852,53 @@ async function selectDictionaryWord(word) {
     if (englishWord) {
 
         englishWord.value =
-            word.english_word || "";
+            word.english_word ||
+            "";
 
     }
 
     if (category) {
 
         category.value =
-            word.category_id || "";
+            word.category_id ||
+            "";
 
     }
 
     if (ipaUK) {
 
         ipaUK.value =
-            word.ipa_uk || "";
+            word.ipa_uk ||
+            "";
 
     }
 
     if (ipaUS) {
 
         ipaUS.value =
-            word.ipa_us || "";
+            word.ipa_us ||
+            "";
 
     }
 
     if (status) {
 
         status.value =
-            word.status || "draft";
+            word.status ||
+            "draft";
+
+    }
+
+    const currentWordDisplay =
+        document.getElementById(
+            "currentWordDisplay"
+        );
+
+    if (currentWordDisplay) {
+
+        currentWordDisplay.textContent =
+            word.english_word ||
+            "Selected Word";
 
     }
 
@@ -1275,7 +2138,9 @@ async function saveMeaning() {
 // LOAD MEANINGS
 // ============================================================
 
-async function loadMeanings(wordId) {
+async function loadMeanings(
+    wordId
+) {
 
     const list =
         document.getElementById(
@@ -1338,7 +2203,9 @@ async function loadMeanings(wordId) {
         }
 
         renderMeanings(
-            result.meanings || []
+            result.meanings ||
+            result.data ||
+            []
         );
 
     } catch (error) {
@@ -1362,7 +2229,9 @@ async function loadMeanings(wordId) {
 // RENDER MEANINGS
 // ============================================================
 
-function renderMeanings(meanings) {
+function renderMeanings(
+    meanings
+) {
 
     const list =
         document.getElementById(
@@ -1388,51 +2257,54 @@ function renderMeanings(meanings) {
 
     }
 
-    meanings.forEach((meaning) => {
+    meanings.forEach(
+        (meaning) => {
 
-        const item =
-            document.createElement(
-                "div"
+            const item =
+                document.createElement(
+                    "div"
+                );
+
+            item.className =
+                "meaning-item";
+
+            item.innerHTML =
+                `
+                    <strong>
+                        Meaning
+                        ${escapeHtml(
+                            meaning.meaning_order
+                        )}
+                    </strong>
+
+                    <p>
+                        <strong>Part of Speech:</strong>
+                        ${escapeHtml(
+                            meaning.part_of_speech
+                        )}
+                    </p>
+
+                    <p>
+                        <strong>English:</strong>
+                        ${escapeHtml(
+                            meaning.english_definition
+                        )}
+                    </p>
+
+                    <p>
+                        <strong>Rohingya Hanifi:</strong>
+                        ${escapeHtml(
+                            meaning.hanifi_meaning
+                        )}
+                    </p>
+                `;
+
+            list.appendChild(
+                item
             );
 
-        item.className =
-            "meaning-item";
-
-        item.innerHTML = `
-            <strong>
-                Meaning
-                ${escapeHtml(
-                    meaning.meaning_order
-                )}
-            </strong>
-
-            <p>
-                <strong>Part of Speech:</strong>
-                ${escapeHtml(
-                    meaning.part_of_speech
-                )}
-            </p>
-
-            <p>
-                <strong>English:</strong>
-                ${escapeHtml(
-                    meaning.english_definition
-                )}
-            </p>
-
-            <p>
-                <strong>Rohingya Hanifi:</strong>
-                ${escapeHtml(
-                    meaning.hanifi_meaning
-                )}
-            </p>
-        `;
-
-        list.appendChild(
-            item
-        );
-
-    });
+        }
+    );
 
 }
 
@@ -1603,8 +2475,9 @@ async function searchDictionary(
     const query =
         String(
             value || ""
-        ).trim()
-        .toLowerCase();
+        )
+            .trim()
+            .toLowerCase();
 
     if (!query) {
 
@@ -1652,35 +2525,38 @@ async function searchDictionary(
             [];
 
         const searchType =
-            type === "rohingya_hanifi"
+            type ===
+            "rohingya_hanifi"
                 ? "rohingya_hanifi"
                 : "english";
 
         const filtered =
-            words.filter((word) => {
+            words.filter(
+                (word) => {
 
-                if (
-                    searchType ===
-                    "rohingya_hanifi"
-                ) {
+                    if (
+                        searchType ===
+                        "rohingya_hanifi"
+                    ) {
+
+                        return String(
+                            word.rohingya_hanifi_word ||
+                            ""
+                        )
+                            .toLowerCase()
+                            .includes(query);
+
+                    }
 
                     return String(
-                        word.rohingya_hanifi_word ||
+                        word.english_word ||
                         ""
                     )
                         .toLowerCase()
                         .includes(query);
 
                 }
-
-                return String(
-                    word.english_word ||
-                    ""
-                )
-                    .toLowerCase()
-                    .includes(query);
-
-            });
+            );
 
         renderDictionaryWords(
             filtered
@@ -1705,7 +2581,9 @@ async function searchDictionary(
 // HTML ESCAPE
 // ============================================================
 
-function escapeHtml(value) {
+function escapeHtml(
+    value
+) {
 
     if (
         value === null ||
