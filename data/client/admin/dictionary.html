@@ -72,6 +72,63 @@
 
 
         <!-- ==========================================
+             EXISTING DICTIONARY WORDS
+             ========================================== -->
+
+        <section class="dictionary-words-panel">
+
+            <div class="dictionary-words-header">
+
+                <div>
+
+                    <h2>
+                        Existing Dictionary Words
+                    </h2>
+
+                    <p>
+                        Select an existing word to edit its information.
+                    </p>
+
+                </div>
+
+
+                <button
+                    type="button"
+                    id="newDictionaryWord"
+                >
+                    ➕ New Word
+                </button>
+
+            </div>
+
+
+            <div class="dictionary-search">
+
+                <input
+                    type="text"
+                    id="dictionarySearchInput"
+                    placeholder="Search dictionary words..."
+                    autocomplete="off"
+                >
+
+            </div>
+
+
+            <div
+                id="dictionaryWords"
+                class="dictionary-words-list"
+            >
+
+                <p>
+                    Loading dictionary words...
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==========================================
              TAB NAVIGATION
              ========================================== -->
 
@@ -136,6 +193,19 @@
             <h2>
                 General Information
             </h2>
+
+
+            <div class="current-word-info">
+
+                <strong>
+                    Current Word:
+                </strong>
+
+                <span id="currentWordDisplay">
+                    New Word
+                </span>
+
+            </div>
 
 
             <!-- English Word -->

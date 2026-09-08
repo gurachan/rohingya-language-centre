@@ -1,4 +1,4 @@
-// ==========================================
+ // ==========================================
 // Rohingya Language Centre
 // Dictionary Admin Routes
 // ==========================================
@@ -9,6 +9,17 @@ const router = express.Router();
 
 const dictionaryController =
     require("./dictionary.controller");
+
+const {
+    authenticate,
+    authorize
+} = require("../auth/auth.middleware");
+
+// ==========================================
+// Dictionary Admin Authentication
+// ==========================================
+
+router.use(authenticate);
 
 // ==========================================
 // Get All Dictionary Words
@@ -25,6 +36,12 @@ router.get(
 
 router.post(
     "/add",
+    authorize(
+        "owner",
+        "super_admin",
+        "dictionary_manager",
+        "dictionary_editor"
+    ),
     dictionaryController.addDictionary
 );
 
@@ -43,6 +60,12 @@ router.get(
 
 router.put(
     "/:wordId",
+    authorize(
+        "owner",
+        "super_admin",
+        "dictionary_manager",
+        "dictionary_editor"
+    ),
     dictionaryController.updateDictionary
 );
 
@@ -61,6 +84,13 @@ router.get(
 
 router.post(
     "/:wordId/meanings",
+    authorize(
+        "owner",
+        "super_admin",
+        "dictionary_manager",
+        "dictionary_editor",
+        "translator"
+    ),
     dictionaryController.addMeaning
 );
 
