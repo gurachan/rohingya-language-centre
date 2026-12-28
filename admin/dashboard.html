@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>
+        RLCMS Dashboard | Rohingya Language Centre
+    </title>
+
+    <link
+        rel="stylesheet"
+        href="admin.css"
+    >
+
+</head>
+
+
+<body>
+
+<div class="admin-container">
+
+
+    <!-- ==========================================
+         RLCMS SIDEBAR
+         ========================================== -->
+
+    <aside class="sidebar">
+
+        <h2>
+            RLCMS
+        </h2>
+
+        <p>
+            Rohingya Language Centre
+        </p>
+
+
+        <nav aria-label="RLCMS Navigation">
+
+            <ul>
+
+                <!-- Dashboard -->
+
+                <li class="active">
+
+                    <a href="dashboard.html">
+                        Dashboard
+                    </a>
+
+                </li>
+
+
+                <!-- Dictionary -->
+
+                <li>
+
+                    <a href="dictionary.html">
+                        Dictionary
+                    </a>
+
+                </li>
+
+
+                <!-- Public Users -->
+
+                <li>
+
+                    <a href="users.html">
+                        Public Users
+                    </a>
+
+                </li>
+
+
+                <!-- Developers / Staff -->
+
+                <li>
+
+                    <a href="developers.html">
+                        Developers / Staff
+                    </a>
+
+                </li>
+
+
+                <!-- Activity / Audit -->
+
+                <li>
+
+                    <a href="activity.html">
+                        Activity / Audit
+                    </a>
+
+                </li>
+
+
+                <!-- Security -->
+
+                <li>
+
+                    <a href="security.html">
+                        Security
+                    </a>
+
+                </li>
+
+
+                <!-- Settings -->
+
+                <li>
+
+                    <a href="settings.html">
+                        Settings
+                    </a>
+
+                </li>
+
+
+                <!-- Logout -->
+
+                <li>
+
+                    <a
+                        href="#"
+                        id="logoutButton"
+                    >
+                        Logout
+                    </a>
+
+                </li>
+
+            </ul>
+
+        </nav>
+
+    </aside>
+
+
+    <!-- ==========================================
+         MAIN CONTENT
+         ========================================== -->
+
+    <main class="content">
+
+        <h1>
+            📊 RLCMS Dashboard
+        </h1>
+
+
+        <p>
+            Welcome to the Rohingya Language Centre
+            Management System.
+        </p>
+
+
+        <!-- ==========================================
+             STATISTICS
+             ========================================== -->
+
+        <section class="dashboard-stats">
+
+            <div class="stat-card">
+
+                <h3>
+                    Dictionary Words
+                </h3>
+
+                <strong id="totalWords">
+                    0
+                </strong>
+
+            </div>
+
+
+            <div class="stat-card">
+
+                <h3>
+                    Published Words
+                </h3>
+
+                <strong id="publishedWords">
+                    0
+                </strong>
+
+            </div>
+
+
+            <div class="stat-card">
+
+                <h3>
+                    Draft Words
+                </h3>
+
+                <strong id="draftWords">
+                    0
+                </strong>
+
+            </div>
+
+
+            <div class="stat-card">
+
+                <h3>
+                    Pending Review
+                </h3>
+
+                <strong id="pendingWords">
+                    0
+                </strong>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==========================================
+             QUICK ACTIONS
+             ========================================== -->
+
+        <section class="dashboard-section">
+
+            <h2>
+                Quick Actions
+            </h2>
+
+
+            <div class="dashboard-actions">
+
+                <button
+                    type="button"
+                    id="openDictionary"
+                >
+                    📖 Open Dictionary
+                </button>
+
+
+                <button
+                    type="button"
+                    id="addDictionaryWord"
+                >
+                    ➕ Add Dictionary Word
+                </button>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==========================================
+             RECENT DICTIONARY WORDS
+             ========================================== -->
+
+        <section class="dashboard-section">
+
+            <h2>
+                Recent Dictionary Words
+            </h2>
+
+
+            <div
+                id="recentWords"
+                class="recent-words"
+            >
+
+                <p>
+                    Loading dictionary words...
+                </p>
+
+            </div>
+
+        </section>
+
+
+    </main>
+
+</div>
+
+
+<!-- ==========================================
+     JAVASCRIPT
+     ========================================== -->
+
+<script src="admin.js"></script>
+
+</body>
+
+</html>

@@ -10,6 +10,7 @@ async function getAllWords() {
             id,
             english_word,
             rohingya_hanifi_word,
+            rohingya_latin_word,
             slug,
             ipa_uk,
             ipa_us,
@@ -36,6 +37,7 @@ async function getWordById(wordId) {
             id,
             english_word,
             rohingya_hanifi_word,
+            rohingya_latin_word,
             slug,
             ipa_uk,
             ipa_us,
@@ -85,17 +87,19 @@ async function addWord(connection, word) {
         (
             english_word,
             rohingya_hanifi_word,
+            rohingya_latin_word,
             slug,
             ipa_uk,
             ipa_us,
             category_id,
             status
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         `,
         [
             englishWord,
             rohingyaHanifiWord || null,
+            String(word.rohingya_latin_word || "").trim() || null,
             slug,
             word.ipa_uk || null,
             word.ipa_us || null,
@@ -143,6 +147,7 @@ async function updateWord(
         SET
             english_word = ?,
             rohingya_hanifi_word = ?,
+            rohingya_latin_word = ?,
             slug = ?,
             ipa_uk = ?,
             ipa_us = ?,
@@ -153,6 +158,7 @@ async function updateWord(
         [
             englishWord,
             rohingyaHanifiWord || null,
+            String(word.rohingya_latin_word || "").trim() || null,
             slug,
             word.ipa_uk || null,
             word.ipa_us || null,
@@ -195,7 +201,7 @@ async function deleteWord(
 // Rohingya Hanifi search:
 //     Searches rohingya_hanifi_word
 //
-// Latin/Roman Rohingya is NOT used.
+// Latin/Roman Rohingya search uses rohingya_latin_word (migration 011).
 // ============================================================
 
 async function searchWords(
@@ -233,12 +239,38 @@ async function searchWords(
         return rows;
     }
 
+    if (type === "rohingya_latin") {
+        const [rows] = await db.query(
+            `
+            SELECT
+                id,
+                english_word,
+                rohingya_hanifi_word,
+                rohingya_latin_word,
+                slug,
+                ipa_uk,
+                ipa_us,
+                category_id,
+                status,
+                created_at,
+                updated_at
+            FROM dictionary_words
+            WHERE rohingya_latin_word LIKE ?
+            ORDER BY rohingya_latin_word ASC
+            `,
+            [`%${searchQuery}%`]
+        );
+
+        return rows;
+    }
+
     const [rows] = await db.query(
         `
         SELECT
             id,
             english_word,
             rohingya_hanifi_word,
+            rohingya_latin_word,
             slug,
             ipa_uk,
             ipa_us,

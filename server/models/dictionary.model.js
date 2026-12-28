@@ -7,6 +7,7 @@ async function findWord(word) {
             dw.id AS word_id,
             dw.english_word,
             dw.rohingya_hanifi_word,
+            dw.rohingya_latin_word,
             dw.ipa_uk,
             dw.ipa_us,
 
@@ -32,6 +33,7 @@ async function findWord(word) {
             dw.english_word = ?
             OR dw.rohingya_hanifi_word = ?
             OR dm.hanifi_meaning = ?
+            OR dw.rohingya_latin_word = ?
         )
         AND dw.status = 'published'
 
@@ -42,7 +44,7 @@ async function findWord(word) {
 
     const [rows] = await db.query(
         query,
-        [word, word, word]
+        [word, word, word, word]
     );
 
     return rows;
