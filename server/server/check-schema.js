@@ -18,9 +18,9 @@ async function checkSchema() {
         console.table(dictionary);
 
 
-        console.log("\n=== rohingya_meanings ===");
+        console.log("\n=== dictionary_meanings ===");
         const [meanings] = await db.query(
-            "DESCRIBE rohingya_meanings"
+            "DESCRIBE dictionary_meanings"
         );
         console.table(meanings);
 

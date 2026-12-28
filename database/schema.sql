@@ -1,47 +1,72 @@
 -- ==========================================
 -- Rohingya Language Centre (RLC)
--- Database Schema
--- Version 1.0
+-- Database Schema — reconciled 28 December 2026
 -- ==========================================
+-- Canonical fresh-install schema. It matches migrations
+-- 001-010 plus 011 (Latin transliteration + search indexes),
+-- in dependency order. Note: migration 004 references
+-- dictionary_meanings (009), so running migrations strictly
+-- in numeric order on an empty database fails; use this file
+-- for fresh installs, or the order in migrations/README.md.
+--
+-- The Master Plan v1.1 lexeme/sense model is a future
+-- migration; this schema describes the current application.
+-- No database is selected here: choose it in your client
+-- or hosting provider (DB_NAME in .env).
 
-USE railway;
+SET NAMES utf8mb4;
+
+
+-- ---- 001_create_users.sql ----
+
 -- ==========================================
 -- 001 USERS TABLE
+-- Rohingya Language Centre
 -- ==========================================
 
 CREATE TABLE users (
+
     id INT AUTO_INCREMENT PRIMARY KEY,
 
-    full_name VARCHAR(255) NOT NULL,
+    full_name VARCHAR(150) NOT NULL,
 
-    email VARCHAR(255) UNIQUE NOT NULL,
+    email VARCHAR(150) UNIQUE NOT NULL,
 
     password_hash VARCHAR(255) NOT NULL,
 
     role ENUM(
-    'admin',
-    'reviewer',
-    'translator',
-    'contributor',
-    'registered_user'
-) DEFAULT 'registered_user',
-    status VARCHAR(50) DEFAULT 'active',
+        'owner',
+        'super_admin',
+        'dictionary_manager',
+        'dictionary_editor',
+        'translator',
+        'reviewer',
+        'audio_editor',
+        'image_editor',
+        'viewer'
+    ) DEFAULT 'viewer',
 
-    last_login TIMESTAMP NULL,
+    status ENUM(
+        'active',
+        'inactive',
+        'blocked'
+    ) DEFAULT 'active',
+
+    last_login DATETIME NULL,
 
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP
+
 );
--- ==========================================
--- 002 CATEGORIES TABLE
--- ==========================================
+
+-- ---- 002_create_categories.sql ----
 
 CREATE TABLE categories (
     id INT AUTO_INCREMENT PRIMARY KEY,
 
-    name VARCHAR(255) NOT NULL,
+    name VARCHAR(100) NOT NULL UNIQUE,
 
     description TEXT,
 
@@ -50,8 +75,13 @@ CREATE TABLE categories (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP
 );
+
+-- ---- 003_create_dictionary_words.sql ----
+
 -- ==========================================
 -- 003 DICTIONARY WORDS TABLE
+-- Rohingya Language Centre
+-- Dictionary V1
 -- ==========================================
 
 CREATE TABLE dictionary_words (
@@ -59,8 +89,65 @@ CREATE TABLE dictionary_words (
     id INT AUTO_INCREMENT PRIMARY KEY,
 
     english_word VARCHAR(255) NOT NULL,
-    slug VARCHAR(255) UNIQUE NOT NULL,
-    ipa VARCHAR(255),
+
+    rohingya_hanifi_word VARCHAR(255) NULL,
+
+    rohingya_latin_word VARCHAR(255) NULL,
+
+    slug VARCHAR(255) NOT NULL UNIQUE,
+
+    ipa_uk VARCHAR(255) NULL,
+
+    ipa_us VARCHAR(255) NULL,
+
+    category_id INT NULL,
+
+    created_by INT NULL,
+
+    status ENUM(
+        'draft',
+        'pending_review',
+        'published',
+        'archived'
+    ) DEFAULT 'draft',
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_dictionary_category
+        FOREIGN KEY (category_id)
+        REFERENCES categories(id)
+        ON DELETE SET NULL
+        ON UPDATE CASCADE,
+
+    CONSTRAINT fk_dictionary_creator
+        FOREIGN KEY (created_by)
+        REFERENCES users(id)
+        ON DELETE SET NULL
+        ON UPDATE CASCADE
+
+,
+
+    INDEX idx_dictionary_english (english_word),
+    INDEX idx_dictionary_hanifi (rohingya_hanifi_word),
+    INDEX idx_dictionary_latin (rohingya_latin_word)
+);
+
+-- ---- 009_create_dictionary_meanings.sql ----
+
+-- ==========================================
+-- 009 DICTIONARY MEANINGS TABLE
+-- ==========================================
+
+CREATE TABLE dictionary_meanings (
+
+    id INT AUTO_INCREMENT PRIMARY KEY,
+
+    word_id INT NOT NULL,
+
+    meaning_order INT DEFAULT 1,
 
     part_of_speech ENUM(
         'noun',
@@ -77,59 +164,8 @@ CREATE TABLE dictionary_words (
         'other'
     ) NOT NULL,
 
-    category_id INT,
+    english_definition TEXT NOT NULL,
 
-    created_by INT,
-
-    status ENUM(
-        'draft',
-        'pending_review',
-        'published',
-        'archived'
-    ) DEFAULT 'draft',
-
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        ON UPDATE CURRENT_TIMESTAMP,
-
-
-    CONSTRAINT fk_dictionary_category
-
-        FOREIGN KEY (category_id)
-
-        REFERENCES categories(id)
-
-        ON DELETE SET NULL
-
-        ON UPDATE CASCADE,
-
-
-    CONSTRAINT fk_dictionary_creator
-
-        FOREIGN KEY (created_by)
-
-        REFERENCES users(id)
-
-        ON DELETE SET NULL
-
-        ON UPDATE CASCADE
-);
--- ==========================================
--- 004 ROHINGYA MEANINGS TABLE
--- ==========================================
-
-CREATE TABLE rohingya_meanings (
-
-    id INT AUTO_INCREMENT PRIMARY KEY,
-
-    word_id INT NOT NULL,
-    script VARCHAR(100) DEFAULT 'Hanifi Rohingya',
-
-    direction ENUM(
-       'rtl',
-       'ltr'
-) DEFAULT 'rtl',
     hanifi_meaning TEXT NOT NULL,
 
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -137,26 +173,30 @@ CREATE TABLE rohingya_meanings (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP,
 
-
-    CONSTRAINT fk_meaning_word
-
-        FOREIGN KEY (word_id)
-
-        REFERENCES dictionary_words(id)
-
-        ON DELETE CASCADE
-
-        ON UPDATE CASCADE
+    CONSTRAINT fk_dictionary_meanings_word
+    FOREIGN KEY (word_id)
+    REFERENCES dictionary_words(id)
+    ON DELETE CASCADE
 );
+
+-- ---- 004_create_dictionary_details.sql ----
+
 -- ==========================================
--- 005 EXAMPLES TABLE
+-- 004 DICTIONARY DETAILS
+-- Rohingya Language Centre
+-- Dictionary V1
+-- ==========================================
+
+-- ==========================================
+-- EXAMPLES
+-- Each example belongs to a specific meaning.
 -- ==========================================
 
 CREATE TABLE examples (
 
     id INT AUTO_INCREMENT PRIMARY KEY,
 
-    word_id INT NOT NULL,
+    meaning_id INT NOT NULL,
 
     english_example TEXT NOT NULL,
 
@@ -164,22 +204,17 @@ CREATE TABLE examples (
 
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        ON UPDATE CURRENT_TIMESTAMP,
-
-
-    CONSTRAINT fk_example_word
-
-        FOREIGN KEY (word_id)
-
-        REFERENCES dictionary_words(id)
-
+    CONSTRAINT fk_example_meaning
+        FOREIGN KEY (meaning_id)
+        REFERENCES dictionary_meanings(id)
         ON DELETE CASCADE
-
         ON UPDATE CASCADE
+
 );
+
+
 -- ==========================================
--- 006 SYNONYMS TABLE
+-- SYNONYMS
 -- ==========================================
 
 CREATE TABLE synonyms (
@@ -190,21 +225,17 @@ CREATE TABLE synonyms (
 
     synonym VARCHAR(255) NOT NULL,
 
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-
-
     CONSTRAINT fk_synonym_word
-
         FOREIGN KEY (word_id)
-
         REFERENCES dictionary_words(id)
-
         ON DELETE CASCADE
-
         ON UPDATE CASCADE
+
 );
+
+
 -- ==========================================
--- 007 ANTONYMS TABLE
+-- ANTONYMS
 -- ==========================================
 
 CREATE TABLE antonyms (
@@ -215,21 +246,17 @@ CREATE TABLE antonyms (
 
     antonym VARCHAR(255) NOT NULL,
 
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-
-
     CONSTRAINT fk_antonym_word
-
         FOREIGN KEY (word_id)
-
         REFERENCES dictionary_words(id)
-
         ON DELETE CASCADE
-
         ON UPDATE CASCADE
+
 );
+
+
 -- ==========================================
--- 008 RELATED WORDS TABLE
+-- RELATED WORDS
 -- ==========================================
 
 CREATE TABLE related_words (
@@ -240,21 +267,17 @@ CREATE TABLE related_words (
 
     related_word VARCHAR(255) NOT NULL,
 
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-
-
     CONSTRAINT fk_related_word
-
         FOREIGN KEY (word_id)
-
         REFERENCES dictionary_words(id)
-
         ON DELETE CASCADE
-
         ON UPDATE CASCADE
+
 );
+
+
 -- ==========================================
--- 009 DERIVED WORDS TABLE
+-- DERIVED WORDS
 -- ==========================================
 
 CREATE TABLE derived_words (
@@ -265,21 +288,17 @@ CREATE TABLE derived_words (
 
     derived_word VARCHAR(255) NOT NULL,
 
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-
-
     CONSTRAINT fk_derived_word
-
         FOREIGN KEY (word_id)
-
         REFERENCES dictionary_words(id)
-
         ON DELETE CASCADE
-
         ON UPDATE CASCADE
+
 );
+
+
 -- ==========================================
--- 010 WORD FORMS TABLE
+-- WORD FORMS
 -- ==========================================
 
 CREATE TABLE word_forms (
@@ -290,21 +309,25 @@ CREATE TABLE word_forms (
 
     word_form VARCHAR(255) NOT NULL,
 
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-
-
     CONSTRAINT fk_word_form_word
-
         FOREIGN KEY (word_id)
-
         REFERENCES dictionary_words(id)
-
         ON DELETE CASCADE
-
         ON UPDATE CASCADE
+
 );
+
+-- ---- 005_create_media.sql ----
+
 -- ==========================================
--- 011 IMAGES TABLE
+-- 005 DICTIONARY MEDIA
+-- Rohingya Language Centre
+-- Dictionary V1
+-- ==========================================
+
+-- ==========================================
+-- IMAGES
+-- Each image belongs to a dictionary word.
 -- ==========================================
 
 CREATE TABLE images (
@@ -315,23 +338,20 @@ CREATE TABLE images (
 
     image_path VARCHAR(500) NOT NULL,
 
-    description TEXT,
-
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
-
     CONSTRAINT fk_image_word
-
         FOREIGN KEY (word_id)
-
         REFERENCES dictionary_words(id)
-
         ON DELETE CASCADE
-
         ON UPDATE CASCADE
+
 );
+
+
 -- ==========================================
--- 012 AUDIO TABLE
+-- AUDIO
+-- Audio can be English or Rohingya Hanifi.
 -- ==========================================
 
 CREATE TABLE audio (
@@ -342,168 +362,79 @@ CREATE TABLE audio (
 
     language ENUM(
         'english',
-        'rohingya'
+        'rohingya_hanifi'
     ) NOT NULL,
 
     audio_path VARCHAR(500) NOT NULL,
 
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
-
     CONSTRAINT fk_audio_word
-
         FOREIGN KEY (word_id)
-
         REFERENCES dictionary_words(id)
-
         ON DELETE CASCADE
-
         ON UPDATE CASCADE
+
 );
--- ==========================================
--- 013 CORPUS DOCUMENTS TABLE
--- ==========================================
+
+-- ---- 006_create_corpus.sql ----
+
+-- RLC Migration 006
+-- Corpus System Tables
+
 
 CREATE TABLE corpus_documents (
-
     id INT AUTO_INCREMENT PRIMARY KEY,
-
-    title VARCHAR(500) NOT NULL,
-
+    title VARCHAR(255) NOT NULL,
     description TEXT,
-
+    source VARCHAR(255),
     document_type VARCHAR(100),
-
-    language ENUM(
-        'rohingya',
-        'english',
-        'mixed'
-    ) DEFAULT 'rohingya',
-
+    language VARCHAR(50) NOT NULL,
     file_path VARCHAR(500),
-
     uploaded_by INT,
-
-    status ENUM(
-        'draft',
-        'review',
-        'approved',
-        'archived'
-    ) DEFAULT 'draft',
-
+    status VARCHAR(50) DEFAULT 'active',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP 
         ON UPDATE CURRENT_TIMESTAMP,
 
-
-    CONSTRAINT fk_corpus_document_user
-
-        FOREIGN KEY (uploaded_by)
-
-        REFERENCES users(id)
-
-        ON DELETE SET NULL
-
-        ON UPDATE CASCADE
+    FOREIGN KEY (uploaded_by)
+    REFERENCES users(id)
+    ON DELETE SET NULL
 );
--- ==========================================
--- 014 CORPUS SENTENCES TABLE
--- ==========================================
 
-CREATE TABLE corpus_sentences (
 
+CREATE TABLE corpus_texts (
     id INT AUTO_INCREMENT PRIMARY KEY,
-
     document_id INT NOT NULL,
-
-    sentence_text TEXT NOT NULL,
-
-    language ENUM(
-        'rohingya',
-        'english',
-        'mixed'
-    ) DEFAULT 'rohingya',
-
-    translated_text TEXT,
-
+    english_text TEXT,
+    hanifi_text TEXT NOT NULL,
+    page_number INT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
-
-    CONSTRAINT fk_sentence_document
-
-        FOREIGN KEY (document_id)
-
-        REFERENCES corpus_documents(id)
-
-        ON DELETE CASCADE
-
-        ON UPDATE CASCADE
+    FOREIGN KEY (document_id)
+    REFERENCES corpus_documents(id)
+    ON DELETE CASCADE
 );
--- ==========================================
--- 015 CORPUS CONTRIBUTORS TABLE
--- ==========================================
 
-CREATE TABLE corpus_contributors (
+-- ---- 007_create_reports.sql ----
 
-    id INT AUTO_INCREMENT PRIMARY KEY,
+-- RLC Migration 007
+-- Reports System Table
 
-    name VARCHAR(255) NOT NULL,
-
-    description TEXT,
-
-    contribution_type VARCHAR(100),
-
-    language ENUM(
-        'rohingya',
-        'english',
-        'mixed'
-    ) DEFAULT 'rohingya',
-
-    user_id INT,
-
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-
-
-    CONSTRAINT fk_contributor_user
-
-        FOREIGN KEY (user_id)
-
-        REFERENCES users(id)
-
-        ON DELETE SET NULL
-
-        ON UPDATE CASCADE
-);
--- ==========================================
--- 016 REPORTS TABLE
--- ==========================================
 
 CREATE TABLE reports (
-
     id INT AUTO_INCREMENT PRIMARY KEY,
 
     user_id INT,
-
     word_id INT,
 
-    report_type ENUM(
-        'translation_error',
-        'definition_error',
-        'example_error',
-        'audio_error',
-        'image_error',
-        'other'
-    ) NOT NULL,
+    report_type VARCHAR(100) NOT NULL,
 
     description TEXT NOT NULL,
 
-    status ENUM(
-        'pending',
-        'reviewing',
-        'resolved',
-        'rejected'
-    ) DEFAULT 'pending',
+    status VARCHAR(50) DEFAULT 'pending',
+
+    reviewed_by INT,
 
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
@@ -511,145 +442,38 @@ CREATE TABLE reports (
         ON UPDATE CURRENT_TIMESTAMP,
 
 
-    CONSTRAINT fk_report_user
-
-        FOREIGN KEY (user_id)
-
-        REFERENCES users(id)
-
-        ON DELETE SET NULL
-
-        ON UPDATE CASCADE,
+    FOREIGN KEY (user_id)
+    REFERENCES users(id)
+    ON DELETE SET NULL,
 
 
-    CONSTRAINT fk_report_word
+    FOREIGN KEY (word_id)
+    REFERENCES dictionary_words(id)
+    ON DELETE CASCADE,
 
-        FOREIGN KEY (word_id)
 
-        REFERENCES dictionary_words(id)
-
-        ON DELETE CASCADE
-
-        ON UPDATE CASCADE
+    FOREIGN KEY (reviewed_by)
+    REFERENCES users(id)
+    ON DELETE SET NULL
 );
--- ==========================================
--- 017 REVIEWS TABLE
--- ==========================================
 
-CREATE TABLE reviews (
+-- ---- 008_create_settings.sql ----
 
-    id INT AUTO_INCREMENT PRIMARY KEY,
+-- RLC Migration 008
+-- System Settings Table
 
-    word_id INT NOT NULL,
-
-    reviewer_id INT,
-
-    review_status ENUM(
-        'pending',
-        'approved',
-        'rejected'
-    ) DEFAULT 'pending',
-
-    comments TEXT,
-
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        ON UPDATE CURRENT_TIMESTAMP,
-
-
-    CONSTRAINT fk_review_word
-
-        FOREIGN KEY (word_id)
-
-        REFERENCES dictionary_words(id)
-
-        ON DELETE CASCADE
-
-        ON UPDATE CASCADE,
-
-
-    CONSTRAINT fk_review_reviewer
-
-        FOREIGN KEY (reviewer_id)
-
-        REFERENCES users(id)
-
-        ON DELETE SET NULL
-
-        ON UPDATE CASCADE
-);
--- ==========================================
--- 018 WORD HISTORY TABLE
--- ==========================================
-
-CREATE TABLE word_history (
-
-    id INT AUTO_INCREMENT PRIMARY KEY,
-
-    word_id INT NOT NULL,
-
-    changed_by INT,
-
-    old_content TEXT,
-
-    new_content TEXT,
-
-    change_note TEXT,
-
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-
-
-    CONSTRAINT fk_history_word
-
-        FOREIGN KEY (word_id)
-
-        REFERENCES dictionary_words(id)
-
-        ON DELETE CASCADE
-
-        ON UPDATE CASCADE,
-
-
-    CONSTRAINT fk_history_user
-
-        FOREIGN KEY (changed_by)
-
-        REFERENCES users(id)
-
-        ON DELETE SET NULL
-
-        ON UPDATE CASCADE
-);
--- ==========================================
--- 019 SETTINGS TABLE
--- ==========================================
 
 CREATE TABLE settings (
-
     id INT AUTO_INCREMENT PRIMARY KEY,
 
-    setting_key VARCHAR(255) UNIQUE NOT NULL,
+    setting_key VARCHAR(100) NOT NULL UNIQUE,
 
     setting_value TEXT,
 
     description TEXT,
 
-    updated_by INT,
-
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        ON UPDATE CURRENT_TIMESTAMP,
-
-
-    CONSTRAINT fk_setting_user
-
-        FOREIGN KEY (updated_by)
-
-        REFERENCES users(id)
-
-        ON DELETE SET NULL
-
-        ON UPDATE CASCADE
+        ON UPDATE CURRENT_TIMESTAMP
 );

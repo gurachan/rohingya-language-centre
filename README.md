@@ -25,7 +25,9 @@ Environment variables: `PORT`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_P
 
 - `server/` — Express backend: `auth/`, `admin/`, `controllers/`, `models/`, `routes/`, `config/`
 - `database/` — MySQL migrations and schema notes
-- `data/client/` — current public website and admin pages (moving to `client/` + `admin/` per the master plan)
+- `client/` — public website
+- `admin/` — editorial/admin dashboard pages (served at `/admin`)
+- `data/` — sample dictionary data and legacy logo asset
 - `data/dictionary.json` — sample dictionary data; `data/font/` — Hanifi Rohingya font
 - `documentation/` — technical and editorial documentation
 - `api/` — API documentation
@@ -36,7 +38,7 @@ Environment variables: `PORT`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_P
 Versioned base path: `/api/v1` (legacy `/api` paths remain as aliases).
 
 - `GET /api/v1` — health check
-- `GET /api/v1/dictionary/:word` — search published entries by English word or Hanifi form
+- `GET /api/v1/dictionary/:word` — search published entries by English word, Hanifi form, or Latin transliteration
 - `POST /api/v1/auth/register`, `POST /api/v1/auth/login`
 - `GET/POST/PUT /api/v1/admin/dictionary/...` — authenticated editorial endpoints
 

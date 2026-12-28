@@ -113,7 +113,20 @@ app.use(
     express.static(
         path.join(
             __dirname,
-            "../data/client"
+            "../client"
+        )
+    )
+);
+
+
+// Logo still lives in the legacy data folder until binary
+// assets move to client/image/ (see PR notes).
+app.use(
+    "/image",
+    express.static(
+        path.join(
+            __dirname,
+            "../data/client/image"
         )
     )
 );
@@ -128,7 +141,7 @@ app.use(
     express.static(
         path.join(
             __dirname,
-            "../data/client/admin"
+            "../admin"
         )
     )
 );
@@ -166,7 +179,7 @@ app.get(
         res.sendFile(
             path.join(
                 __dirname,
-                "../data/client/index.html"
+                "../client/index.html"
             )
         );
 
