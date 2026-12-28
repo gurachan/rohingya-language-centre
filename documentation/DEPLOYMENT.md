@@ -1,11 +1,11 @@
 # RLC Deployment Guide
 
-**Status:** Prepared 28 December 2026. Production hosting and database provider are owner decisions still to confirm (see "Open decisions").
+**Status:** Prepared 28 December 2026. Live database confirmed by the owner on 28 December 2026: **Aiven**. App hosting is still to confirm (see "Open decisions").
 
 ## What we know about the current setup
 
 - The app is a single Node.js/Express service: `npm start` runs `server/server.js`, listening on `PORT` (default 5000). It serves the public site (`client/`), the admin panel (`admin/` at `/admin`), and the API (`/api/v1`).
-- The database is MySQL, configured only through environment variables. A September 2026 commit ("Connect dictionary admin to Aiven database") indicates the live database was on **Aiven**; the master plan mentions Railway. **Confirm which is current before deploying.**
+- The database is MySQL, configured only through environment variables. A September 2026 commit ("Connect dictionary admin to Aiven database") matches the owner's confirmation on 28 December 2026 that the live database is on **Aiven**. (The master plan's Railway mention is superseded for the database.)
 - There is no deployment config in the repository yet (no Railway/Render/Docker files), so wherever the app ran before was configured outside the repo.
 
 ## Environment variables
@@ -61,7 +61,7 @@ Use `database/schema.sql` (reconciled, dependency-ordered) instead of running mi
 
 ## Open decisions (owner)
 
-1. **Database provider:** confirm Aiven (per commit history) or Railway (per master plan), and which database is the live one.
+1. ~~Database provider~~ — confirmed: **Aiven** (owner, 28 December 2026). Still to record: service name/region and backup schedule.
 2. **App hosting:** where the Node service runs (Railway/Render/VPS/other), budget, and region (latency for Bangladesh/Myanmar users).
 3. **Domain:** register/confirm `rohingyalanguagecentre.org` or chosen alternative.
 4. **Access:** who besides the owner can deploy and run migrations.
