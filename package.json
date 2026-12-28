@@ -4,18 +4,16 @@
   "description": "Preserving and advancing the Rohingya language through dictionaries, AI, research, and digital resources.",
   "main": "server/server.js",
   "type": "commonjs",
-
   "scripts": {
     "start": "node server/server.js",
     "dev": "nodemon server/server.js",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "migrate": "node server/run-migration.js"
   },
-
   "repository": {
     "type": "git",
     "url": "git+https://github.com/gurachan/rohingya-language-centre.git"
   },
-
   "keywords": [
     "rohingya",
     "hanifi",
@@ -25,10 +23,8 @@
     "ai",
     "translation"
   ],
-
   "author": "Rohingya Language Centre",
   "license": "ISC",
-
   "dependencies": {
     "bcrypt": "^6.0.0",
     "cookie-parser": "^1.4.7",
@@ -43,8 +39,10 @@
     "mysql2": "^3.23.2",
     "uuid": "^14.0.1"
   },
-
   "devDependencies": {
     "nodemon": "^3.1.14"
+  },
+  "engines": {
+    "node": ">=20"
   }
-} 
+}
