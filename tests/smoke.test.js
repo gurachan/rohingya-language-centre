@@ -1,0 +1,42 @@
+// Smoke tests: the app boots and serves public pages without a database.
+// Dictionary search itself requires MySQL credentials in .env and is
+// covered separately once a test database exists.
+const { test, before, after } = require("node:test");
+const assert = require("node:assert");
+
+const app = require("../server/app");
+
+let server;
+let base;
+
+before(async () => {
+    server = app.listen(0);
+    await new Promise((resolve) => server.once("listening", resolve));
+    base = `http://127.0.0.1:${server.address().port}`;
+});
+
+after(() => server.close());
+
+test("health check responds on /api and /api/v1", async () => {
+    for (const path of ["/api", "/api/v1"]) {
+        const res = await fetch(base + path);
+        assert.strictEqual(res.status, 200);
+        const body = await res.json();
+        assert.strictEqual(body.success, true);
+        assert.strictEqual(body.project, "Rohingya Language Centre");
+    }
+});
+
+test("home and dictionary pages are served", async () => {
+    for (const path of ["/", "/dictionary.html", "/admin/login.html"]) {
+        const res = await fetch(base + path);
+        assert.strictEqual(res.status, 200, path);
+        const text = await res.text();
+        assert.match(text, /Rohingya|RLCMS/);
+    }
+});
+
+test("admin dictionary API requires authentication", async () => {
+    const res = await fetch(base + "/api/v1/admin/dictionary/words");
+    assert.strictEqual(res.status, 401);
+});

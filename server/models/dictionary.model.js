@@ -28,7 +28,11 @@ async function findWord(word) {
         LEFT JOIN examples e
             ON dm.id = e.meaning_id
 
-        WHERE dw.english_word = ?
+        WHERE (
+            dw.english_word = ?
+            OR dw.rohingya_hanifi_word = ?
+            OR dm.hanifi_meaning = ?
+        )
         AND dw.status = 'published'
 
         ORDER BY
@@ -38,7 +42,7 @@ async function findWord(word) {
 
     const [rows] = await db.query(
         query,
-        [word]
+        [word, word, word]
     );
 
     return rows;

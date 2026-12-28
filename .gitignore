@@ -1,1 +1,24 @@
+# Dependencies
+node_modules/
+
+# Environment and secrets - never commit real credentials
 .env
+.env.*
+!.env.example
+
+# Logs
+*.log
+logs/
+
+# Backups and temporary files
+*.backup
+*.tmp
+.DS_Store
+
+# Uploaded media (stored outside the repository)
+server/uploads/
+uploads/
+
+# Database backups
+database/backups/
+*.sql.bak

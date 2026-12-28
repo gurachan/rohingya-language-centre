@@ -72,6 +72,23 @@ app.use(morgan("dev"));
 // API Routes
 // ==========================================
 
+// Versioned API (master plan Part 8). Legacy /api paths remain
+// as aliases during the transition.
+app.use(
+    "/api/v1/auth",
+    authRoutes
+);
+
+app.use(
+    "/api/v1/dictionary",
+    dictionaryRoutes
+);
+
+app.use(
+    "/api/v1/admin/dictionary",
+    adminDictionaryRoutes
+);
+
 app.use(
     "/api/auth",
     authRoutes
@@ -122,7 +139,7 @@ app.use(
 // ==========================================
 
 app.get(
-    "/api",
+    ["/api", "/api/v1"],
     (req, res) => {
 
         res.json({
