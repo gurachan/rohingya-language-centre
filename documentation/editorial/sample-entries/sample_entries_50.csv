@@ -1,0 +1,51 @@
+no,english_headword,category,part_of_speech,english_definition_draft,example_english_draft,hanifi,latin,rohingya_ipa,hanifi_meaning,example_hanifi,example_latin,audio_file,source,author,reviewer,status,test_focus
+1,water,Food,noun,the clear liquid that falls as rain and fills rivers and seas,I drink water.,𐴝𐴢𐴣𐴝,,,,𐴃𐴢 𐴐𐴦𐴝 𐴝𐴢𐴣𐴝,,,,,,draft,existing sample; uncountable noun
+2,rice,Food,noun,"the grain of a plant grown in wet fields, cooked and eaten as a main food",We eat rice every day.,,,,,,,,,,,draft,uncountable; staple food
+3,light,Daily Life,noun,"the brightness from the sun, a lamp, or fire that lets you see",Turn on the light.,,,,,,,,,,,draft,multi-sense stress test: noun / adjective (not heavy) / verb
+4,hungry,Daily Life,adjective,wanting or needing food,The child is hungry.,,,,,,,,,,,draft,adjective; feeling
+5,eat,Actions,verb,to put food in your mouth and swallow it,They eat together.,,,,,,,,,,,draft,basic verb; irregular past ate
+6,drink,Actions,verb,to take liquid into your mouth and swallow it,Drink some water.,,,,,,,,,,,draft,verb/noun pair with water
+7,mother,Family,noun,a female parent,My mother is kind.,,,,,,,,,,,draft,family term
+8,father,Family,noun,a male parent,His father works hard.,,,,,,,,,,,draft,family term
+9,child,Family,noun,a young person who is not yet an adult,The child is playing.,,,,,,,,,,,draft,irregular plural children
+10,brother,Family,noun,a boy or man who has the same parents as you,My brother is older than me.,,,,,,,,,,,draft,family term; elder/younger distinction check
+11,sister,Family,noun,a girl or woman who has the same parents as you,Her sister lives nearby.,,,,,,,,,,,draft,family term; elder/younger distinction check
+12,family,Family,noun,"parents and children, or people related to each other",Our family is large.,,,,,,,,,,,draft,collective noun
+13,thank you,Daily Life,phrase,words used to show you are grateful to someone,Thank you for your help.,,,,,,,,,,,draft,phrase entry; politeness and usage labels
+14,house,Home,noun,a building where people live,Their house is small.,,,,,,,,,,,draft,home vocabulary
+15,home,Home,noun,the place where you live,We go home in the evening.,,,,,,,,,,,draft,noun/adverb senses
+16,go,Actions,verb,to move from one place to another,I go to school.,,,,,,,,,,,draft,basic verb; irregular past went
+17,come,Actions,verb,to move towards the person speaking,"Come here, please.",,,,,,,,,,,draft,direction verb pair with go
+18,speak,Actions,verb,to say words; to talk,She speaks Rohingya.,,,,,,,,,,,draft,language verb
+19,listen,Actions,verb,to pay attention to a sound,Listen to the teacher.,,,,,,,,,,,draft,verb; sense distinction hear/listen
+20,read,Education,verb,to look at words and understand them,He reads a book.,,,,,,,,,,,draft,verb; spelling vs pronunciation
+21,write,Education,verb,to make letters or words on paper or a screen,Write your name here.,,,,,,,,,,,draft,verb; script relevance
+22,learn,Education,verb,to get knowledge or a skill by studying or practising,Children learn quickly.,,,,,,,,,,,draft,education verb
+23,teach,Education,verb,to help someone learn,She teaches English.,,,,,,,,,,,draft,verb pair with learn
+24,school,Education,noun,a place where children learn,The school opens in the morning.,,,,,,,,,,,draft,education noun
+25,book,Education,noun,"pages joined together with words or pictures, for reading",This book is new.,,,,,,,,,,,draft,noun/verb senses
+26,teacher,Education,noun,a person whose job is teaching,Our teacher is patient.,,,,,,,,,,,draft,derived noun from teach
+27,doctor,Health,noun,a person trained to treat sick people,The doctor examined the patient.,,,,,,,,,,,draft,health profession
+28,medicine,Health,noun,a substance used to treat illness,Take this medicine twice a day.,,,,,,,,,,,draft,health noun; countable/uncountable
+29,pain,Health,noun,an unpleasant feeling in the body when you are hurt or ill,I have a pain in my back.,,,,,,,,,,,draft,health noun; body-part phrases
+30,sick,Health,adjective,ill; not well,He is sick today.,,,,,,,,,,,draft,adjective; regional usage label check
+31,hospital,Health,noun,a place where sick or injured people are treated,She went to the hospital.,,,,,,,,,,,draft,health place
+32,help,Humanitarian,verb,to make something easier for someone,Please help me.,,,,,,,,,,,draft,verb/noun senses; humanitarian core
+33,safe,Humanitarian,adjective,not in danger,The children are safe now.,,,,,,,,,,,draft,adjective; humanitarian core
+34,shelter,Humanitarian,noun,a place that protects you from weather or danger,They need shelter tonight.,,,,,,,,,,,draft,humanitarian noun
+35,work,Work,verb,to do a job or activity that needs effort,I work every day.,,,,,,,,,,,draft,verb/noun senses
+36,money,Daily Life,noun,coins and notes used to buy things,We need money for food.,,,,,,,,,,,draft,uncountable noun
+37,right,Description,adjective,correct; true,That is the right answer.,,,,,,,,,,,draft,homograph stress test: correct vs direction vs entitlement senses
+38,buy,Daily Life,verb,to get something by paying money for it,I buy vegetables here.,,,,,,,,,,,draft,verb pair with sell; irregular past bought
+39,sell,Daily Life,verb,to give something to someone for money,They sell fish.,,,,,,,,,,,draft,verb pair with buy
+40,big,Description,adjective,large in size,It is a big house.,,,,,,,,,,,draft,antonym pair with small; comparative
+41,small,Description,adjective,little in size,The room is small.,,,,,,,,,,,draft,antonym pair with big
+42,good,Description,adjective,of high quality; pleasant or right,This is good water.,,,,,,,,,,,draft,irregular comparative better
+43,happy,Emotions,adjective,feeling pleased and content,She is happy today.,,,,,,,,,,,draft,emotion adjective
+44,sad,Emotions,adjective,feeling unhappy,He feels sad.,,,,,,,,,,,draft,emotion adjective; antonym pair
+45,love,Emotions,verb,to care very deeply for someone or something,I love my family.,,,,,,,,,,,draft,verb/noun senses
+46,sleep,Daily Life,verb,"to rest with your eyes closed, as at night",The baby sleeps well.,,,,,,,,,,,draft,basic verb; irregular past slept
+47,today,Time & Numbers,adverb,on this day,We study today.,,,,,,,,,,,draft,time word; noun/adverb senses
+48,tomorrow,Time & Numbers,adverb,on the day after today,We travel tomorrow.,,,,,,,,,,,draft,time word
+49,morning,Time & Numbers,noun,the early part of the day,Good morning!,,,,,,,,,,,draft,time noun; greeting phrase
+50,night,Time & Numbers,noun,the dark part of the day when people sleep,It is cold at night.,,,,,,,,,,,draft,time noun; antonym pair with morning/day
