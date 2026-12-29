@@ -32,10 +32,10 @@ async function findWord(word) {
             ON dm.id = e.meaning_id
 
         WHERE (
-            dw.english_word = ?
+            LOWER(dw.english_word) = LOWER(?)
             OR dw.rohingya_hanifi_word = ?
             OR dm.hanifi_meaning = ?
-            OR dw.rohingya_latin_word = ?
+            OR LOWER(dw.rohingya_latin_word) = LOWER(?)
         )
         AND dw.status = 'published'
 
@@ -57,7 +57,7 @@ async function suggestWords(q) {
     const [rows] = await db.query(
         `SELECT english_word, rohingya_hanifi_word, rohingya_latin_word
          FROM dictionary_words
-         WHERE status='published' AND (english_word LIKE ? OR rohingya_latin_word LIKE ? OR rohingya_hanifi_word LIKE ?)
+         WHERE status='published' AND (LOWER(english_word) LIKE LOWER(?) OR LOWER(rohingya_latin_word) LIKE LOWER(?) OR rohingya_hanifi_word LIKE ?)
          ORDER BY english_word ASC LIMIT 10`,
         [like, like, like]
     );
