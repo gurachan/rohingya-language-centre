@@ -39,5 +39,10 @@ router.post(
 router.get("/lexicon", lexiconEditors, lexicon.listImports);
 router.post("/lexicon/:id/approve", lexiconEditors, lexicon.approveImport);
 router.post("/lexicon/:id/reject", lexiconEditors, lexicon.rejectImport);
+router.delete(
+    "/lexicon/pending",
+    authorize("owner", "super_admin", "dictionary_manager"),
+    lexicon.deletePending
+);
 
 module.exports = router;

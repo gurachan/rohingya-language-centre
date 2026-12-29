@@ -242,4 +242,32 @@ async function rejectImport(req, res) {
     }
 }
 
-module.exports = { importSource, listImports, approveImport, rejectImport };
+// Delete every pending row for this source. Approved and rejected rows
+// are kept, and dictionary entries are never touched.
+async function deletePending(req, res) {
+    try {
+        await ensureTable();
+        const [result] = await db.query(
+            "DELETE FROM lexicon_imports WHERE source = ? AND status = 'pending'",
+            [SOURCE]
+        );
+        const [[counts]] = await db.query(
+            `SELECT COUNT(*) AS total,
+                    SUM(status='pending') AS pending,
+                    SUM(status='approved') AS approved,
+                    SUM(status='rejected') AS rejected
+             FROM lexicon_imports WHERE source = ?`, [SOURCE]
+        );
+        return res.json({
+            success: true,
+            message: `Deleted ${result.affectedRows} pending lexicon words from the review queue.`,
+            deleted: result.affectedRows,
+            counts
+        });
+    } catch (error) {
+        console.error("LEXICON DELETE PENDING ERROR:", error);
+        return res.status(500).json({ success: false, message: "Failed to delete pending lexicon words." });
+    }
+}
+
+module.exports = { importSource, listImports, approveImport, rejectImport, deletePending };
