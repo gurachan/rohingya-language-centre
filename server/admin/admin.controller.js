@@ -160,6 +160,55 @@ async function removeUser(req, res) {
     }
 }
 
+async function transferOwnership(req, res) {
+    const newOwnerId = Number((req.body || {}).user_id);
+    const password = (req.body || {}).password;
+    if (!newOwnerId || !password) {
+        return res.status(400).json({ success: false, message: "Choose the new owner and enter your password to confirm." });
+    }
+    if (newOwnerId === req.user.id) {
+        return res.status(400).json({ success: false, message: "You are already the owner." });
+    }
+    let connection;
+    try {
+        const [me] = await db.query(
+            "SELECT id, full_name, password_hash, role FROM users WHERE id = ? LIMIT 1", [req.user.id]
+        );
+        if (!me.length || me[0].role !== "owner") {
+            return res.status(403).json({ success: false, message: "Only the current owner can transfer ownership." });
+        }
+        const matches = await bcrypt.compare(password, me[0].password_hash);
+        if (!matches) {
+            return res.status(401).json({ success: false, message: "Your password is incorrect. Ownership was not changed." });
+        }
+        const [target] = await db.query(
+            "SELECT id, full_name, role, status FROM users WHERE id = ? LIMIT 1", [newOwnerId]
+        );
+        if (!target.length) return res.status(404).json({ success: false, message: "That team member was not found." });
+        if (target[0].role === "viewer") {
+            return res.status(400).json({ success: false, message: "A public learner cannot become owner. First add them as a team member." });
+        }
+        if (target[0].status !== "active") {
+            return res.status(400).json({ success: false, message: "The new owner account must be active." });
+        }
+        connection = await db.getConnection();
+        await connection.beginTransaction();
+        await connection.query("UPDATE users SET role = 'super_admin' WHERE id = ?", [req.user.id]);
+        await connection.query("UPDATE users SET role = 'owner' WHERE id = ?", [newOwnerId]);
+        await connection.commit();
+        return res.json({
+            success: true,
+            message: `Ownership transferred to ${target[0].full_name}. You are now Super Admin. Please sign in again so your new role takes effect.`
+        });
+    } catch (error) {
+        if (connection) { try { await connection.rollback(); } catch (e) {} }
+        console.error("TRANSFER OWNERSHIP ERROR:", error);
+        return res.status(500).json({ success: false, message: "Failed to transfer ownership. Nothing was changed." });
+    } finally {
+        if (connection) connection.release();
+    }
+}
+
 async function listActivity(req, res) {
     try {
         await ensureHistoryTable();
@@ -242,6 +291,6 @@ async function changeOwnPassword(req, res) {
 }
 
 module.exports = {
-    listUsers, createUser, updateUser, resetUserPassword, removeUser,
+    listUsers, createUser, updateUser, resetUserPassword, removeUser, transferOwnership,
     listActivity, getSettings, updateSettings, changeOwnPassword
 };
