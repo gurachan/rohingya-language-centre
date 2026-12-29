@@ -70,7 +70,19 @@ async function suggest(req, res) {
     }
 }
 
+async function wordOfTheDay(req, res) {
+    try {
+        const word = await dictionaryModel.wordOfTheDay();
+        if (!word) return res.status(404).json({ success: false, message: "No published words yet." });
+        return res.json({ success: true, word });
+    } catch (error) {
+        console.error("WORD OF DAY ERROR:", error.sqlMessage || error.message);
+        return res.status(500).json({ success: false, message: "Internal server error" });
+    }
+}
+
 module.exports = {
     searchWord,
-    suggest
+    suggest,
+    wordOfTheDay
 };

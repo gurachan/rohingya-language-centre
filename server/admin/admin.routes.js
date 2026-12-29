@@ -12,6 +12,7 @@ router.get("/users", managers, controller.listUsers);
 router.post("/users", managers, controller.createUser);
 router.put("/users/:userId", managers, controller.updateUser);
 router.post("/users/:userId/reset-password", managers, controller.resetUserPassword);
+router.delete("/users/:userId", managers, controller.removeUser);
 
 router.get(
     "/activity",

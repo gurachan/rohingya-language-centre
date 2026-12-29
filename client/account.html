@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>My Account — Rohingya Language Centre</title>
-<meta name="description" content="Create a free Rohingya Language Centre learner account, save words, and learn Rohingya regularly.">
+<title>Sign in / Join free — Rohingya Language Centre</title>
+<meta name="description" content="Join Rohingya Language Centre free: my word lists, favourite words, history, word of the day and test yourself quizzes to learn Rohingya regularly.">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 </head>
@@ -12,8 +12,8 @@
 <header class="site-header">
 <div class="container">
 <img src="/logo.svg" alt="Rohingya Language Centre Logo" class="logo">
-<h1>My Account</h1>
-<p class="tagline">Save words and learn Rohingya regularly</p>
+<h1>My Dictionary</h1>
+<p class="tagline">Sign in or join free to learn Rohingya regularly</p>
 <nav class="navbar">
 <a href="index.html">🏠 Home</a>
 <a href="dictionary.html">📖 Dictionary</a>
@@ -23,48 +23,94 @@
 <a href="about.html">ℹ️ About</a>
 <a href="support.html">❤️ Support Us</a>
 <a href="contact.html">📞 Contact</a>
-<a href="account.html">👤 Account</a>
+<a href="account.html">👤 Sign in / Join free</a>
 </nav>
 </div>
 </header>
 
 <section class="dictionary-search">
 <div class="container">
+
 <div id="authForms">
-<h2>Create a free learner account</h2>
-<p>Anyone can create an account here on the public website to save words
-and come back for regular learning. This account does not give admin-panel
-access — the admin panel is only for the RLC team.</p>
+<h2>Join free</h2>
+<p>Like Oxford and Cambridge learner accounts, your free RLC account is
+for learning: <strong>my word lists, favourite words, search history,
+word of the day,</strong> and <strong>test yourself</strong> quizzes.
+It does not give admin-panel access — that is only for the RLC team.</p>
 
 <div class="account-card">
-<h3>Register</h3>
+<h3>Create account</h3>
 <label>Full name</label>
 <input id="regName" type="text" autocomplete="name">
 <label>Email</label>
 <input id="regEmail" type="email" autocomplete="email">
 <label>Password (at least 8 characters)</label>
 <input id="regPassword" type="password" autocomplete="new-password">
-<button id="registerBtn" type="button">Create Account</button>
+<button id="registerBtn" type="button">Join free</button>
 </div>
 
 <div class="account-card">
-<h3>Log in</h3>
+<h3>Sign in</h3>
 <label>Email</label>
 <input id="loginEmail" type="email" autocomplete="email">
 <label>Password</label>
 <input id="loginPassword" type="password" autocomplete="current-password">
-<button id="loginBtn" type="button">Log In</button>
+<button id="loginBtn" type="button">Sign in</button>
 </div>
 <p id="accountMessage" class="form-message"></p>
 </div>
 
 <div id="accountHome" style="display:none;">
 <h2 id="welcomeText">Welcome</h2>
-<p>Your saved words for regular learning. Search the
-<a href="dictionary.html">dictionary</a> and press “Save word” on any entry.</p>
-<div id="savedWords"><p>Loading your saved words...</p></div>
-<button id="logoutBtn" type="button">Log Out</button>
+
+<div class="account-card">
+<h3>Word of the Day</h3>
+<div id="wordOfDay"><p>Loading...</p></div>
 </div>
+
+<div class="account-card">
+<h3>My Word Lists</h3>
+<p>Create your own lists, for example “Family”, “Health”, or “Words I always forget”.</p>
+<label>New list name</label>
+<input id="newListName" type="text" placeholder="e.g. Family words">
+<button id="createListBtn" type="button">Create word list</button>
+<div id="wordLists"><p>Loading your word lists...</p></div>
+</div>
+
+<div class="account-card">
+<h3>Favourite Words</h3>
+<p>Words you saved from dictionary entries with the “Save word” button.</p>
+<div id="savedWords"><p>Loading your favourite words...</p></div>
+</div>
+
+<div class="account-card">
+<h3>Test Yourself</h3>
+<p>Quiz from your favourite words: read the meaning, type the English word.</p>
+<div id="quizBox"><p>Save some words first, then test yourself.</p></div>
+<button id="startQuizBtn" type="button">Start quiz</button>
+</div>
+
+<div class="account-card">
+<h3>History</h3>
+<p>Words you searched recently on this device.</p>
+<div id="historyList"><p>No searches yet.</p></div>
+<button id="clearHistoryBtn" type="button">Clear history</button>
+</div>
+
+<div class="account-card">
+<h3>Profile</h3>
+<p id="profileInfo"></p>
+<label>Current password</label>
+<input id="currentPassword" type="password" autocomplete="current-password">
+<label>New password (at least 8 characters)</label>
+<input id="newPassword" type="password" autocomplete="new-password">
+<button id="changePasswordBtn" type="button">Change password</button>
+<p id="profileMessage" class="form-message"></p>
+</div>
+
+<button id="logoutBtn" type="button">Sign out</button>
+</div>
+
 </div>
 </section>
 
@@ -74,86 +120,213 @@ const USER_KEY = "rlc_public_user";
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
   ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const msg = document.getElementById("accountMessage");
+let savedCache = [];
+let listsCache = [];
 
-async function postJson(url, body) {
+async function api(url, options = {}) {
   const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body)
+    ...options,
+    headers: { "Content-Type": "application/json",
+      "Authorization": "Bearer " + localStorage.getItem(TOKEN_KEY),
+      ...(options.headers || {}) }
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || data.success === false) throw new Error(data.message || "Request failed.");
   return data;
 }
-
+async function postJson(url, body) {
+  const res = await fetch(url, { method: "POST",
+    headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.success === false) throw new Error(data.message || "Request failed.");
+  return data;
+}
 async function login(email, password) {
   const data = await postJson("/api/v1/auth/login", { email, password });
   localStorage.setItem(TOKEN_KEY, data.token);
   localStorage.setItem(USER_KEY, JSON.stringify(data.user));
   showAccount();
 }
-
 document.getElementById("registerBtn").onclick = async () => {
   try {
     const email = document.getElementById("regEmail").value;
     const password = document.getElementById("regPassword").value;
     await postJson("/api/v1/auth/register", {
-      full_name: document.getElementById("regName").value,
-      email, password
-    });
+      full_name: document.getElementById("regName").value, email, password });
     await login(email, password);
   } catch (e) { msg.textContent = e.message; }
 };
-
 document.getElementById("loginBtn").onclick = async () => {
   try {
-    await login(
-      document.getElementById("loginEmail").value,
-      document.getElementById("loginPassword").value
-    );
+    await login(document.getElementById("loginEmail").value,
+                document.getElementById("loginPassword").value);
   } catch (e) { msg.textContent = e.message; }
 };
-
 document.getElementById("logoutBtn").onclick = () => {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
   location.reload();
 };
 
+async function loadWordOfDay() {
+  const el = document.getElementById("wordOfDay");
+  try {
+    const res = await fetch("/api/v1/dictionary/word-of-the-day");
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    const w = data.word;
+    el.innerHTML = `<strong>${esc(w.english_word)}</strong>
+      <span dir="rtl" lang="rhg">${esc(w.rohingya_hanifi_word || "")}</span>
+      <span>${esc(w.rohingya_latin_word || "")}</span>
+      ${w.english_definition ? `<p>${esc(w.english_definition)}</p>` : ""}
+      ${w.audio_path ? `<button type="button" onclick="new Audio('${esc(w.audio_path)}').play()">🔊 Listen</button>` : ""}`;
+  } catch (e) { el.innerHTML = "<p>Word of the day will appear when words are published.</p>"; }
+}
+
 async function loadSavedWords() {
   const el = document.getElementById("savedWords");
   try {
-    const res = await fetch("/api/v1/account/saved-words", {
-      headers: { "Authorization": "Bearer " + localStorage.getItem(TOKEN_KEY) }
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || data.success === false) throw new Error(data.message || "Failed to load saved words.");
-    if (!data.saved_words.length) {
-      el.innerHTML = "<p>No saved words yet. Search a word in the dictionary and save it.</p>";
+    const data = await api("/api/v1/account/saved-words");
+    savedCache = data.saved_words;
+    if (!savedCache.length) {
+      el.innerHTML = "<p>No favourite words yet. Search a word in the dictionary and press Save word.</p>";
       return;
     }
     el.innerHTML = "";
-    data.saved_words.forEach((w) => {
-      const card = document.createElement("div");
-      card.className = "account-card";
-      card.innerHTML = `<strong>${esc(w.english_word)}</strong>
+    savedCache.forEach((w) => {
+      const row = document.createElement("div");
+      row.innerHTML = `<strong>${esc(w.english_word)}</strong>
         <span dir="rtl" lang="rhg">${esc(w.rohingya_hanifi_word || "")}</span>
         <span>${esc(w.rohingya_latin_word || "")}</span>`;
+      const select = document.createElement("select");
+      select.innerHTML = `<option value="">Add to list...</option>` +
+        listsCache.map(l => `<option value="${l.id}">${esc(l.name)}</option>`).join("");
+      select.onchange = async () => {
+        if (!select.value) return;
+        try {
+          await api(`/api/v1/account/word-lists/${select.value}/words`,
+            { method: "POST", body: JSON.stringify({ word_id: w.word_id }) });
+          loadWordLists();
+        } catch (e) { alert(e.message); }
+        select.value = "";
+      };
       const remove = document.createElement("button");
-      remove.type = "button";
-      remove.textContent = "Remove";
+      remove.type = "button"; remove.textContent = "Remove";
       remove.onclick = async () => {
-        await fetch("/api/v1/account/saved-words/" + w.word_id, {
-          method: "DELETE",
-          headers: { "Authorization": "Bearer " + localStorage.getItem(TOKEN_KEY) }
-        });
+        await api("/api/v1/account/saved-words/" + w.word_id, { method: "DELETE" });
         loadSavedWords();
       };
-      card.appendChild(remove);
-      el.appendChild(card);
+      row.append(select, remove);
+      el.appendChild(row);
     });
   } catch (e) { el.innerHTML = "<p>" + esc(e.message) + "</p>"; }
 }
+
+async function loadWordLists() {
+  const el = document.getElementById("wordLists");
+  try {
+    const data = await api("/api/v1/account/word-lists");
+    listsCache = data.word_lists;
+    if (!listsCache.length) {
+      el.innerHTML = "<p>No word lists yet. Create your first list above.</p>";
+    } else {
+      el.innerHTML = "";
+      listsCache.forEach((list) => {
+        const card = document.createElement("div");
+        card.innerHTML = `<h4>${esc(list.name)} (${list.words.length})</h4>` +
+          (list.words.length
+            ? list.words.map(w => `<p><strong>${esc(w.english_word)}</strong>
+                <span dir="rtl" lang="rhg">${esc(w.rohingya_hanifi_word || "")}</span>
+                ${esc(w.rohingya_latin_word || "")}</p>`).join("")
+            : "<p>No words in this list yet. Add from Favourite Words below.</p>");
+        const del = document.createElement("button");
+        del.type = "button"; del.textContent = "Delete list";
+        del.onclick = async () => {
+          if (!confirm("Delete this word list?")) return;
+          await api("/api/v1/account/word-lists/" + list.id, { method: "DELETE" });
+          await loadWordLists(); loadSavedWords();
+        };
+        card.appendChild(del);
+        el.appendChild(card);
+      });
+    }
+    loadSavedWords();
+  } catch (e) { el.innerHTML = "<p>" + esc(e.message) + "</p>"; }
+}
+
+document.getElementById("createListBtn").onclick = async () => {
+  try {
+    await api("/api/v1/account/word-lists", { method: "POST",
+      body: JSON.stringify({ name: document.getElementById("newListName").value }) });
+    document.getElementById("newListName").value = "";
+    loadWordLists();
+  } catch (e) { alert(e.message); }
+};
+
+let quiz = [], quizIndex = 0, quizScore = 0;
+document.getElementById("startQuizBtn").onclick = () => {
+  const pool = savedCache.filter(w => w.english_definition);
+  const box = document.getElementById("quizBox");
+  if (!pool.length) {
+    box.innerHTML = "<p>Save words with meanings first, then test yourself.</p>";
+    return;
+  }
+  quiz = pool.slice().sort(() => Math.random() - 0.5);
+  quizIndex = 0; quizScore = 0;
+  showQuizQuestion();
+};
+function showQuizQuestion() {
+  const box = document.getElementById("quizBox");
+  if (quizIndex >= quiz.length) {
+    box.innerHTML = `<p><strong>Finished!</strong> You scored ${quizScore} / ${quiz.length}
+      (${Math.round(quizScore / quiz.length * 100)}%).</p>`;
+    return;
+  }
+  const w = quiz[quizIndex];
+  box.innerHTML = `<p>Question ${quizIndex + 1} of ${quiz.length}</p>
+    <p>${esc(w.english_definition)}</p>
+    <p>Rohingya: <span dir="rtl" lang="rhg">${esc(w.rohingya_hanifi_word || "")}</span>
+    ${esc(w.rohingya_latin_word || "")}</p>
+    <input id="quizAnswer" type="text" placeholder="Type the English word">
+    <button id="quizSubmit" type="button">Submit</button>
+    <p id="quizFeedback"></p>`;
+  document.getElementById("quizSubmit").onclick = () => {
+    const answer = document.getElementById("quizAnswer").value.trim().toLowerCase();
+    const feedback = document.getElementById("quizFeedback");
+    if (answer === String(w.english_word).toLowerCase()) {
+      quizScore++;
+      feedback.textContent = "Correct!";
+    } else {
+      feedback.textContent = "Not quite. The word is: " + w.english_word;
+    }
+    quizIndex++;
+    setTimeout(showQuizQuestion, 1200);
+  };
+}
+
+function loadHistory() {
+  const el = document.getElementById("historyList");
+  let history = [];
+  try { history = JSON.parse(localStorage.getItem("rlc_search_history") || "[]"); } catch (e) {}
+  el.innerHTML = history.length
+    ? history.map(h => `<p>${esc(h)}</p>`).join("")
+    : "<p>No searches yet.</p>";
+}
+document.getElementById("clearHistoryBtn").onclick = () => {
+  localStorage.removeItem("rlc_search_history");
+  loadHistory();
+};
+
+document.getElementById("changePasswordBtn").onclick = async () => {
+  const m = document.getElementById("profileMessage");
+  try {
+    const data = await api("/api/v1/account/change-password", { method: "POST",
+      body: JSON.stringify({
+        current_password: document.getElementById("currentPassword").value,
+        new_password: document.getElementById("newPassword").value }) });
+    m.textContent = data.message;
+  } catch (e) { m.textContent = e.message; }
+};
 
 function showAccount() {
   if (!localStorage.getItem(TOKEN_KEY)) return;
@@ -163,7 +336,11 @@ function showAccount() {
   document.getElementById("accountHome").style.display = "block";
   document.getElementById("welcomeText").textContent =
     "Welcome" + (user.full_name ? ", " + user.full_name : "");
-  loadSavedWords();
+  document.getElementById("profileInfo").textContent =
+    (user.full_name || "") + (user.email ? " — " + user.email : "");
+  loadWordOfDay();
+  loadWordLists();
+  loadHistory();
 }
 showAccount();
 </script>

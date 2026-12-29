@@ -59,10 +59,28 @@ async function api(path, options = {}) {
   const el = document.getElementById("staffList");
   try {
     const data = await api("/users");
-    el.innerHTML = data.users.map(u =>
-      `<div class="relationship-item"><span><strong>${esc(u.full_name)}</strong>
-       — ${esc(u.role.replace(/_/g," "))}</span><span>${esc(u.status)}</span></div>`).join("")
-      || "<p>No staff yet.</p>";
+    el.innerHTML = "";
+    if (!data.users.length) el.innerHTML = "<p>No staff yet.</p>";
+    data.users.forEach(u => {
+      const row = document.createElement("div");
+      row.className = "relationship-item";
+      row.innerHTML = `<span><strong>${esc(u.full_name)}</strong>
+        — ${esc(u.role.replace(/_/g," "))} · ${esc(u.status)}</span>`;
+      if (u.role !== "owner") {
+        const btn = document.createElement("button");
+        btn.type = "button"; btn.textContent = "Remove developer";
+        btn.onclick = async () => {
+          if (!confirm("Remove " + u.full_name + " from the team? They will no longer be able to sign in to the admin panel. This cannot be undone.")) return;
+          try {
+            const r = await api("/users/" + u.id, { method: "DELETE" });
+            alert(r.message);
+            location.reload();
+          } catch (e) { alert(e.message); }
+        };
+        row.appendChild(btn);
+      }
+      el.appendChild(row);
+    });
   } catch (e) { el.innerHTML = "<p>" + esc(e.message) + "</p>"; }
 })();
 

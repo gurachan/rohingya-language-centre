@@ -320,6 +320,12 @@ async function searchWord() {
     }
 
 
+    try {
+        const history = JSON.parse(localStorage.getItem("rlc_search_history") || "[]");
+        const updated = [input, ...history.filter((h) => h.toLowerCase() !== input.toLowerCase())].slice(0, 30);
+        localStorage.setItem("rlc_search_history", JSON.stringify(updated));
+    } catch (e) {}
+
     displayMessage(
         "<p>Searching the dictionary...</p>"
     );

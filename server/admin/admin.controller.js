@@ -122,6 +122,44 @@ async function resetUserPassword(req, res) {
     }
 }
 
+async function removeUser(req, res) {
+    const userId = Number(req.params.userId);
+    if (!userId) {
+        return res.status(400).json({ success: false, message: "Invalid user ID." });
+    }
+    if (userId === req.user.id) {
+        return res.status(400).json({ success: false, message: "You cannot remove your own account." });
+    }
+    try {
+        const [rows] = await db.query(
+            "SELECT id, full_name, role FROM users WHERE id = ? LIMIT 1", [userId]
+        );
+        if (!rows.length) return res.status(404).json({ success: false, message: "User not found." });
+        if (rows[0].role === "owner") {
+            return res.status(403).json({ success: false, message: "The owner cannot be removed." });
+        }
+        if (rows[0].role === "super_admin" && req.user.role !== "owner") {
+            return res.status(403).json({ success: false, message: "Only the owner can remove a Super Admin." });
+        }
+        // Clean up any learner data attached to the account, if present.
+        for (const sql of [
+            "DELETE FROM user_saved_words WHERE user_id = ?",
+            "DELETE i FROM user_word_list_items i JOIN user_word_lists l ON l.id = i.list_id WHERE l.user_id = ?",
+            "DELETE FROM user_word_lists WHERE user_id = ?"
+        ]) {
+            try { await db.query(sql, [userId]); } catch (e) { /* table may not exist yet */ }
+        }
+        await db.query("DELETE FROM users WHERE id = ?", [userId]);
+        return res.json({
+            success: true,
+            message: `${rows[0].full_name} has been removed from the team. They can no longer sign in to the admin panel.`
+        });
+    } catch (error) {
+        console.error("REMOVE USER ERROR:", error);
+        return res.status(500).json({ success: false, message: "Failed to remove user." });
+    }
+}
+
 async function listActivity(req, res) {
     try {
         await ensureHistoryTable();
@@ -204,6 +242,6 @@ async function changeOwnPassword(req, res) {
 }
 
 module.exports = {
-    listUsers, createUser, updateUser, resetUserPassword,
+    listUsers, createUser, updateUser, resetUserPassword, removeUser,
     listActivity, getSettings, updateSettings, changeOwnPassword
 };
