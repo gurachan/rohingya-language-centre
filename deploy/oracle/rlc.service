@@ -1,0 +1,15 @@
+[Unit]
+Description=Rohingya Language Centre
+After=network.target
+
+[Service]
+Type=simple
+User=rlc
+WorkingDirectory=/opt/rlc
+EnvironmentFile=/opt/rlc/.env
+ExecStart=/usr/bin/node server/server.js
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
