@@ -1,120 +1,82 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Security | RLCMS</title><link rel="stylesheet" href="admin.css"></head>
+<title>Security | RLCMS</title>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="stylesheet" href="admin.css"></head>
 <body><div class="admin-container">
 <aside class="sidebar">
+<h2>RLCMS</h2>
+<p>Rohingya Language Centre</p>
+<nav aria-label="RLCMS Navigation"><ul>
+<li><a href="dashboard.html">Dashboard</a></li>
+<li><a href="dictionary.html">Dictionary</a></li>
+<li><a href="users.html">Public Users</a></li>
+<li><a href="developers.html">Developers / Staff</a></li>
+<li><a href="activity.html">Activity / Audit</a></li>
+<li><a href="security.html">Security</a></li>
+<li><a href="settings.html">Settings</a></li>
+<li><a href="#" id="logoutButton">Logout</a></li>
+</ul></nav>
+</aside>
 
-        <h2>
-            RLCMS
-        </h2>
-
-        <p>
-            Rohingya Language Centre
-        </p>
-
-
-        <nav aria-label="RLCMS Navigation">
-
-            <ul>
-
-                <!-- Dashboard -->
-
-                <li class="active">
-
-                    <a href="dashboard.html">
-                        Dashboard
-                    </a>
-
-                </li>
-
-
-                <!-- Dictionary -->
-
-                <li>
-
-                    <a href="dictionary.html">
-                        Dictionary
-                    </a>
-
-                </li>
-
-
-                <!-- Public Users -->
-
-                <li>
-
-                    <a href="users.html">
-                        Public Users
-                    </a>
-
-                </li>
-
-
-                <!-- Developers / Staff -->
-
-                <li>
-
-                    <a href="developers.html">
-                        Developers / Staff
-                    </a>
-
-                </li>
-
-
-                <!-- Activity / Audit -->
-
-                <li>
-
-                    <a href="activity.html">
-                        Activity / Audit
-                    </a>
-
-                </li>
-
-
-                <!-- Security -->
-
-                <li>
-
-                    <a href="security.html">
-                        Security
-                    </a>
-
-                </li>
-
-
-                <!-- Settings -->
-
-                <li>
-
-                    <a href="settings.html">
-                        Settings
-                    </a>
-
-                </li>
-
-
-                <!-- Logout -->
-
-                <li>
-
-                    <a
-                        href="#"
-                        id="logoutButton"
-                    >
-                        Logout
-                    </a>
-
-                </li>
-
-            </ul>
-
-        </nav>
-
-    </aside>
-<main class="content"><h1>Security</h1><p>Account security: strong passwords, role-based access, and two-factor authentication for admins (Release 1.0 in the master plan).</p>
-<section class="dashboard-section"><ul><li>Owner setup is closed after first account creation</li><li>Passwords are stored hashed (bcrypt)</li><li>Admin sessions expire after 8 hours</li><li>2FA: planned</li></ul></section>
+<main class="content">
+<h1>Security</h1>
+<div class="editor-card">
+<h3>Your Account</h3>
+<p id="accountInfo">Loading...</p>
+</div>
+<div class="editor-card">
+<h3>Change Password</h3>
+<label>Current password</label><input id="currentPassword" type="password">
+<label>New password (at least 10 characters)</label><input id="newPassword" type="password">
+<button id="changePassword" type="button">Change Password</button>
+<p id="securityMessage" class="form-message"></p>
+</div>
+<section class="dashboard-section">
+<h3>Security status</h3>
+<ul>
+<li>Owner setup is closed — a second owner cannot be created.</li>
+<li>Passwords are stored hashed, never in plain text.</li>
+<li>Staff roles limit what each account can do.</li>
+<li>Two-factor authentication is planned in the Master Plan and not built yet.</li>
+</ul>
+</section>
 </main></div>
-<script>if(!localStorage.getItem("rlcms_token"))location.href="login.html";</script>
+<script>
+const token = localStorage.getItem("rlcms_token");
+if (!token) location.href = "login.html";
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(path, options = {}) {
+  const res = await fetch("/api/v1/admin" + path, {
+    ...options,
+    headers: { "Content-Type": "application/json",
+               "Authorization": "Bearer " + token, ...(options.headers || {}) }
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.success === false) throw new Error(data.message || "Request failed.");
+  return data;
+}
+
+
+try {
+  const user = JSON.parse(localStorage.getItem("rlcms_user") || "{}");
+  document.getElementById("accountInfo").textContent =
+    (user.full_name || "Admin") + (user.email ? " — " + user.email : "") +
+    (user.role ? " (" + user.role.replace(/_/g," ") + ")" : "");
+} catch (e) {}
+document.getElementById("changePassword").onclick = async () => {
+  const msg = document.getElementById("securityMessage");
+  try {
+    const r = await api("/security/change-password", { method: "POST", body: JSON.stringify({
+      current_password: document.getElementById("currentPassword").value,
+      new_password: document.getElementById("newPassword").value })});
+    msg.textContent = r.message;
+    document.getElementById("currentPassword").value = "";
+    document.getElementById("newPassword").value = "";
+  } catch (e) { msg.textContent = e.message; }
+};
+
+</script>
 <script src="admin.js"></script></body></html>

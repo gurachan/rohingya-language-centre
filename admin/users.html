@@ -1,16 +1,122 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
+<html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RLCMS Users</title>
-<link rel="stylesheet" href="admin.css">
-</head>
-<body>
-<main class="login-container">
+<title>Users | RLCMS</title>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="stylesheet" href="admin.css"></head>
+<body><div class="admin-container">
+<aside class="sidebar">
+<h2>RLCMS</h2>
+<p>Rohingya Language Centre</p>
+<nav aria-label="RLCMS Navigation"><ul>
+<li><a href="dashboard.html">Dashboard</a></li>
+<li><a href="dictionary.html">Dictionary</a></li>
+<li><a href="users.html">Public Users</a></li>
+<li><a href="developers.html">Developers / Staff</a></li>
+<li><a href="activity.html">Activity / Audit</a></li>
+<li><a href="security.html">Security</a></li>
+<li><a href="settings.html">Settings</a></li>
+<li><a href="#" id="logoutButton">Logout</a></li>
+</ul></nav>
+</aside>
+
+<main class="content">
 <h1>Users</h1>
-<p>This admin section is planned in the RLC Master Plan and is not built yet.</p>
-<p><a href="dashboard.html">Back to dashboard</a></p>
-</main>
-</body>
-</html>
+<p>Staff accounts for the RLCMS admin panel. Only the Owner and Super Admin
+can manage users. The owner account is protected.</p>
+<div class="editor-card">
+<h3>Add Staff User</h3>
+<label>Full name</label><input id="newName" type="text" placeholder="Full name">
+<label>Email</label><input id="newEmail" type="text" placeholder="name@example.com">
+<label>Role</label><select id="newRole"></select>
+<label>Temporary password (at least 10 characters)</label>
+<input id="newPassword" type="text" placeholder="Temporary password to share privately">
+<button id="createUser" type="button">Create User</button>
+<p id="usersMessage" class="form-message"></p>
+</div>
+<h2>All Users</h2>
+<div id="usersList"><p>Loading users...</p></div>
+</main></div>
+<script>
+const token = localStorage.getItem("rlcms_token");
+if (!token) location.href = "login.html";
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(path, options = {}) {
+  const res = await fetch("/api/v1/admin" + path, {
+    ...options,
+    headers: { "Content-Type": "application/json",
+               "Authorization": "Bearer " + token, ...(options.headers || {}) }
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.success === false) throw new Error(data.message || "Request failed.");
+  return data;
+}
+
+const ROLES = ["super_admin","dictionary_manager","dictionary_editor","translator","reviewer","audio_editor","image_editor","viewer"];
+const roleSelect = document.getElementById("newRole");
+roleSelect.innerHTML = ROLES.map(r => `<option value="${r}">${r.replace(/_/g," ")}</option>`).join("");
+roleSelect.value = "dictionary_editor";
+async function loadUsers() {
+  const el = document.getElementById("usersList");
+  try {
+    const data = await api("/users");
+    el.innerHTML = "";
+    data.users.forEach(u => {
+      const card = document.createElement("div");
+      card.className = "media-card";
+      const roleOptions = ["owner", ...ROLES].map(r =>
+        `<option value="${r}" ${r === u.role ? "selected" : ""}>${r.replace(/_/g," ")}</option>`).join("");
+      const statusOptions = ["active","inactive","blocked"].map(s =>
+        `<option value="${s}" ${s === u.status ? "selected" : ""}>${s}</option>`).join("");
+      card.innerHTML = `<strong>${esc(u.full_name)}</strong> — ${esc(u.email)}<br>
+        <label>Role <select id="role-${u.id}" ${u.role === "owner" ? "disabled" : ""}>${roleOptions}</select></label>
+        <label>Status <select id="status-${u.id}" ${u.role === "owner" ? "disabled" : ""}>${statusOptions}</select></label>
+        <p>Created: ${u.created_at ? new Date(u.created_at).toLocaleDateString() : "—"}
+        · Last login: ${u.last_login ? new Date(u.last_login).toLocaleString() : "never"}</p>`;
+      if (u.role !== "owner") {
+        const save = document.createElement("button");
+        save.type = "button"; save.textContent = "Save role / status";
+        save.style.background = "#0B6623";
+        save.onclick = async () => {
+          try {
+            const r = await api("/users/" + u.id, { method: "PUT", body: JSON.stringify({
+              role: document.getElementById("role-" + u.id).value,
+              status: document.getElementById("status-" + u.id).value })});
+            document.getElementById("usersMessage").textContent = r.message;
+          } catch (e) { alert(e.message); }
+        };
+        const reset = document.createElement("button");
+        reset.type = "button"; reset.textContent = "Reset password";
+        reset.onclick = async () => {
+          const pw = prompt("New temporary password for " + u.full_name + " (at least 10 characters):");
+          if (!pw) return;
+          try {
+            const r = await api("/users/" + u.id + "/reset-password",
+              { method: "POST", body: JSON.stringify({ password: pw }) });
+            alert(r.message);
+          } catch (e) { alert(e.message); }
+        };
+        card.append(save, reset);
+      }
+      el.appendChild(card);
+    });
+  } catch (e) { el.innerHTML = "<p>" + esc(e.message) + "</p>"; }
+}
+document.getElementById("createUser").onclick = async () => {
+  const msg = document.getElementById("usersMessage");
+  try {
+    const r = await api("/users", { method: "POST", body: JSON.stringify({
+      full_name: document.getElementById("newName").value,
+      email: document.getElementById("newEmail").value,
+      role: roleSelect.value,
+      password: document.getElementById("newPassword").value })});
+    msg.textContent = r.message;
+    document.getElementById("newPassword").value = "";
+    loadUsers();
+  } catch (e) { msg.textContent = e.message; }
+};
+loadUsers();
+
+</script>
+<script src="admin.js"></script></body></html>

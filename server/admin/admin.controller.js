@@ -1,0 +1,194 @@
+// Admin sections: users/staff, activity/audit, settings, security.
+const bcrypt = require("bcrypt");
+const db = require("../config/database");
+const { ensureHistoryTable } = require("./history");
+
+const ROLES = [
+    "super_admin", "dictionary_manager", "dictionary_editor",
+    "translator", "reviewer", "audio_editor", "image_editor", "viewer"
+];
+const STATUSES = ["active", "inactive", "blocked"];
+
+async function listUsers(req, res) {
+    try {
+        const [rows] = await db.query(
+            `SELECT id, full_name, email, role, status, last_login, created_at
+             FROM users ORDER BY id ASC`
+        );
+        return res.json({ success: true, users: rows });
+    } catch (error) {
+        console.error("LIST USERS ERROR:", error);
+        return res.status(500).json({ success: false, message: "Failed to load users." });
+    }
+}
+
+async function createUser(req, res) {
+    const { full_name, email, password, role } = req.body || {};
+    if (!full_name || !email || !password || password.length < 10) {
+        return res.status(400).json({
+            success: false,
+            message: "Full name, email, and a temporary password of at least 10 characters are required."
+        });
+    }
+    if (!ROLES.includes(role)) {
+        return res.status(400).json({ success: false, message: "Please choose a valid role." });
+    }
+    if (role === "super_admin" && req.user.role !== "owner") {
+        return res.status(403).json({ success: false, message: "Only the owner can create a Super Admin." });
+    }
+    try {
+        const [existing] = await db.query(
+            "SELECT id FROM users WHERE email = ? LIMIT 1", [String(email).trim()]
+        );
+        if (existing.length) {
+            return res.status(409).json({ success: false, message: "A user with this email already exists." });
+        }
+        const passwordHash = await bcrypt.hash(password, 12);
+        const [result] = await db.query(
+            `INSERT INTO users (full_name, email, password_hash, role, status)
+             VALUES (?, ?, ?, ?, 'active')`,
+            [String(full_name).trim(), String(email).trim(), passwordHash, role]
+        );
+        return res.status(201).json({
+            success: true,
+            message: "Staff account created. Share the temporary password with them privately; they should change it in Security.",
+            user: { id: result.insertId, full_name, email, role, status: "active" }
+        });
+    } catch (error) {
+        console.error("CREATE USER ERROR:", error);
+        return res.status(500).json({ success: false, message: "Failed to create user." });
+    }
+}
+
+async function updateUser(req, res) {
+    const userId = Number(req.params.userId);
+    const { role, status } = req.body || {};
+    if (!userId || !ROLES.includes(role) || !STATUSES.includes(status)) {
+        return res.status(400).json({ success: false, message: "Valid role and status are required." });
+    }
+    if (role === "super_admin" && req.user.role !== "owner") {
+        return res.status(403).json({ success: false, message: "Only the owner can make a Super Admin." });
+    }
+    try {
+        const [rows] = await db.query("SELECT id, role FROM users WHERE id = ? LIMIT 1", [userId]);
+        if (!rows.length) return res.status(404).json({ success: false, message: "User not found." });
+        if (rows[0].role === "owner") {
+            return res.status(403).json({ success: false, message: "The owner account cannot be changed here." });
+        }
+        if (userId === req.user.id && status !== "active") {
+            return res.status(400).json({ success: false, message: "You cannot deactivate your own account." });
+        }
+        await db.query("UPDATE users SET role = ?, status = ? WHERE id = ?", [role, status, userId]);
+        return res.json({ success: true, message: "User updated." });
+    } catch (error) {
+        console.error("UPDATE USER ERROR:", error);
+        return res.status(500).json({ success: false, message: "Failed to update user." });
+    }
+}
+
+async function resetUserPassword(req, res) {
+    const userId = Number(req.params.userId);
+    const { password } = req.body || {};
+    if (!userId || !password || password.length < 10) {
+        return res.status(400).json({ success: false, message: "A temporary password of at least 10 characters is required." });
+    }
+    try {
+        const [rows] = await db.query("SELECT id, role FROM users WHERE id = ? LIMIT 1", [userId]);
+        if (!rows.length) return res.status(404).json({ success: false, message: "User not found." });
+        if (rows[0].role === "owner" && req.user.id !== userId) {
+            return res.status(403).json({ success: false, message: "The owner password cannot be reset here." });
+        }
+        const passwordHash = await bcrypt.hash(password, 12);
+        await db.query("UPDATE users SET password_hash = ? WHERE id = ?", [passwordHash, userId]);
+        return res.json({ success: true, message: "Temporary password set. Share it privately." });
+    } catch (error) {
+        console.error("RESET PASSWORD ERROR:", error);
+        return res.status(500).json({ success: false, message: "Failed to reset password." });
+    }
+}
+
+async function listActivity(req, res) {
+    try {
+        await ensureHistoryTable();
+        const [rows] = await db.query(
+            `SELECT h.id, h.word_id, w.english_word, h.user_name,
+                    h.action, h.details, h.created_at
+             FROM dictionary_history h
+             LEFT JOIN dictionary_words w ON w.id = h.word_id
+             ORDER BY h.created_at DESC, h.id DESC
+             LIMIT 200`
+        );
+        return res.json({ success: true, activity: rows });
+    } catch (error) {
+        console.error("LIST ACTIVITY ERROR:", error);
+        return res.status(500).json({ success: false, message: "Failed to load activity." });
+    }
+}
+
+const SETTING_KEYS = ["site_name", "contact_email", "announcement"];
+
+async function getSettings(req, res) {
+    try {
+        const [rows] = await db.query(
+            "SELECT setting_key, setting_value FROM settings WHERE setting_key IN (?, ?, ?)",
+            SETTING_KEYS
+        );
+        const settings = { site_name: "Rohingya Language Centre", contact_email: "", announcement: "" };
+        rows.forEach((r) => { settings[r.setting_key] = r.setting_value || ""; });
+        return res.json({ success: true, settings });
+    } catch (error) {
+        console.error("GET SETTINGS ERROR:", error);
+        return res.status(500).json({ success: false, message: "Failed to load settings." });
+    }
+}
+
+async function updateSettings(req, res) {
+    try {
+        for (const key of SETTING_KEYS) {
+            if (Object.prototype.hasOwnProperty.call(req.body || {}, key)) {
+                const value = String(req.body[key] || "").slice(0, 1000);
+                await db.query(
+                    `INSERT INTO settings (setting_key, setting_value)
+                     VALUES (?, ?)
+                     ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)`,
+                    [key, value]
+                );
+            }
+        }
+        return res.json({ success: true, message: "Settings saved." });
+    } catch (error) {
+        console.error("UPDATE SETTINGS ERROR:", error);
+        return res.status(500).json({ success: false, message: "Failed to save settings." });
+    }
+}
+
+async function changeOwnPassword(req, res) {
+    const { current_password, new_password } = req.body || {};
+    if (!current_password || !new_password || new_password.length < 10) {
+        return res.status(400).json({
+            success: false,
+            message: "Current password and a new password of at least 10 characters are required."
+        });
+    }
+    try {
+        const [rows] = await db.query(
+            "SELECT password_hash FROM users WHERE id = ? LIMIT 1", [req.user.id]
+        );
+        if (!rows.length) return res.status(404).json({ success: false, message: "User not found." });
+        const matches = await bcrypt.compare(current_password, rows[0].password_hash);
+        if (!matches) {
+            return res.status(401).json({ success: false, message: "Current password is incorrect." });
+        }
+        const passwordHash = await bcrypt.hash(new_password, 12);
+        await db.query("UPDATE users SET password_hash = ? WHERE id = ?", [passwordHash, req.user.id]);
+        return res.json({ success: true, message: "Password changed." });
+    } catch (error) {
+        console.error("CHANGE PASSWORD ERROR:", error);
+        return res.status(500).json({ success: false, message: "Failed to change password." });
+    }
+}
+
+module.exports = {
+    listUsers, createUser, updateUser, resetUserPassword,
+    listActivity, getSettings, updateSettings, changeOwnPassword
+};
