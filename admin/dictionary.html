@@ -524,6 +524,29 @@
             </p>
 
 
+
+            <div class="editor-card">
+                <h3>Add Relationship</h3>
+                <p>Select a word first, then add a synonym, antonym,
+                   related word, derived word, or word form.
+                   You can type a word or choose an existing dictionary word.</p>
+                <label for="relationshipType">Relationship type</label>
+                <select id="relationshipType">
+                    <option value="synonym">Synonym</option>
+                    <option value="antonym">Antonym</option>
+                    <option value="related_word">Related word</option>
+                    <option value="derived_word">Derived word</option>
+                    <option value="word_form">Word form</option>
+                </select>
+                <label for="relationshipValue">Word</label>
+                <input id="relationshipValue" type="text"
+                       list="relationshipWordOptions"
+                       placeholder="Type a word, e.g. drinking water">
+                <datalist id="relationshipWordOptions"></datalist>
+                <button id="addRelationship" type="button">Add Relationship</button>
+                <p id="relationshipMessage" class="form-message"></p>
+            </div>
+
             <div class="relationship-section">
 
                 <h3>
@@ -591,6 +614,13 @@
 
             </div>
 
+            <div class="relationship-section">
+                <h3>Word Forms</h3>
+                <div id="wordFormsList">
+                    <p>No word forms added.</p>
+                </div>
+            </div>
+
         </section>
 
 
@@ -608,6 +638,46 @@
                 Media
             </h2>
 
+
+
+            <p>Select a word first. Images up to 2 MB, audio up to 3 MB.
+               Audio needs the speaker's consent.</p>
+
+            <div class="editor-card">
+                <h3>Add Image</h3>
+                <label for="imageFile">Image file</label>
+                <input id="imageFile" type="file" accept="image/*">
+                <label for="imageCaption">Caption</label>
+                <input id="imageCaption" type="text" placeholder="What the image shows">
+                <label for="imageCredit">Credit / source</label>
+                <input id="imageCredit" type="text" placeholder="Photographer or source">
+                <button id="addImage" type="button">Upload Image</button>
+            </div>
+
+            <div class="editor-card">
+                <h3>Add Audio Pronunciation</h3>
+                <label for="audioLanguage">Language</label>
+                <select id="audioLanguage">
+                    <option value="rohingya_hanifi">Rohingya</option>
+                    <option value="english">English</option>
+                </select>
+                <label for="audioSpeaker">Speaker name</label>
+                <input id="audioSpeaker" type="text" placeholder="Who is speaking">
+                <label>
+                    <input id="audioConsent" type="checkbox">
+                    The speaker gave consent to publish this recording
+                </label>
+                <label for="audioFile">Audio file</label>
+                <input id="audioFile" type="file" accept="audio/*">
+                <div>
+                    <button id="recordAudio" type="button">Record</button>
+                    <button id="stopRecording" type="button" disabled>Stop</button>
+                    <span id="recordingStatus"></span>
+                </div>
+                <audio id="recordingPreview" controls style="display:none;"></audio>
+                <button id="addAudio" type="button">Upload Audio</button>
+                <p id="mediaMessage" class="form-message"></p>
+            </div>
 
             <div class="media-section">
 
@@ -658,6 +728,8 @@
             <h2>
                 Word History
             </h2>
+            <p>Every create, edit, relationship, image, and audio
+               change for the selected word is recorded here.</p>
 
 
             <div

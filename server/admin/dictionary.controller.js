@@ -11,6 +11,9 @@ const dictionaryModel =
 const meaningModel =
     require("./meaning.model");
 
+const { recordHistory } =
+    require("./history");
+
 
 // ============================================================
 // GET ALL DICTIONARY WORDS
@@ -173,6 +176,9 @@ async function addDictionary(req, res) {
         // ----------------------------------------------------
 
         await connection.commit();
+
+        await recordHistory(wordId, req.user, "word_created",
+            `Word created: ${english_word} (${status || "draft"})`);
 
         return res.json({
             success: true,
@@ -378,6 +384,9 @@ async function updateDictionary(req, res) {
 
         await connection.commit();
 
+        await recordHistory(wordId, req.user, "word_updated",
+            `Word updated: ${english_word} (${status})`);
+
         return res.json({
             success: true,
             message:
@@ -548,6 +557,9 @@ async function addMeaning(req, res) {
 
         await connection.commit();
 
+        await recordHistory(wordId, req.user, "meaning_added",
+            `Meaning added (${part_of_speech}): ${String(english_definition).trim()}`);
+
         return res.json({
             success: true,
             message:
@@ -699,6 +711,8 @@ async function updateMeaning(req, res) {
             hanifi_meaning: String(hanifi_meaning).trim()
         });
         if (!rows) return res.status(404).json({ success:false, message:"Meaning not found." });
+        await recordHistory(Number(req.params.wordId), req.user, "meaning_updated",
+            `Meaning updated (${part_of_speech}): ${String(english_definition).trim()}`);
         return res.json({ success:true, message:"Meaning updated successfully.", meaningId });
     } catch (error) {
         console.error("UPDATE MEANING ERROR:", error.sqlMessage || error.message);

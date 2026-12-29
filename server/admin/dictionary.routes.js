@@ -13,6 +13,12 @@ const dictionaryController =
 const relationshipsController =
     require("./relationships.controller");
 
+const mediaController =
+    require("./media.controller");
+
+const { getHistory } =
+    require("./history");
+
 const {
     authenticate,
     authorize
@@ -151,6 +157,33 @@ router.delete(
     ),
     relationshipsController.deleteRelationship
 );
+
+
+// ==========================================
+// Media (images and audio) and History
+// ==========================================
+
+router.get("/:wordId/media", mediaController.listMedia);
+
+router.post(
+    "/:wordId/media",
+    authorize(
+        "owner", "super_admin", "dictionary_manager",
+        "dictionary_editor", "audio_editor", "image_editor"
+    ),
+    mediaController.addMedia
+);
+
+router.delete(
+    "/:wordId/media/:kind/:mediaId",
+    authorize(
+        "owner", "super_admin", "dictionary_manager",
+        "dictionary_editor", "audio_editor", "image_editor"
+    ),
+    mediaController.deleteMedia
+);
+
+router.get("/:wordId/history", getHistory);
 
 
 // ==========================================

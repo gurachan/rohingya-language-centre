@@ -946,6 +946,8 @@ function initializeDictionaryPage() {
 
     initializeMeaningForm();
 
+    initializeRelationshipsMediaHistory();
+
     initializeSearch();
 
     initializeNewWordButton();
@@ -1370,6 +1372,16 @@ function showTab(
 
     }
 
+    if (contentId === "relationshipsContent" && currentWordId) {
+        loadRelationships(currentWordId);
+    }
+    if (contentId === "mediaContent" && currentWordId) {
+        loadMedia(currentWordId);
+    }
+    if (contentId === "historyContent" && currentWordId) {
+        loadHistory(currentWordId);
+    }
+
     if (
         contentId ===
         "meaningsContent"
@@ -1739,6 +1751,14 @@ function renderDictionaryWords(
 
     container.innerHTML = "";
 
+    const datalist = document.getElementById("relationshipWordOptions");
+    if (datalist && Array.isArray(words)) {
+        datalist.innerHTML = words.map((w) =>
+            `<option value="${escapeHtml(w.english_word || "")}">` +
+            `${escapeHtml(w.rohingya_latin_word || w.rohingya_hanifi_word || "")}</option>`
+        ).join("");
+    }
+
     if (
         !Array.isArray(words) ||
         words.length === 0
@@ -1939,6 +1959,10 @@ async function selectDictionaryWord(
     await loadMeanings(
         currentWordId
     );
+
+    loadRelationships(currentWordId);
+    loadMedia(currentWordId);
+    loadHistory(currentWordId);
 
 }
 
@@ -2675,4 +2699,281 @@ function escapeHtml(
             "&#039;"
         );
 
+}
+// ============================================================
+// RELATIONSHIPS, MEDIA (IMAGE + AUDIO), AND HISTORY
+// ============================================================
+
+let recordedAudioBlob = null;
+let mediaRecorder = null;
+let recordedChunks = [];
+
+function initializeRelationshipsMediaHistory() {
+    const addRel = document.getElementById("addRelationship");
+    if (addRel) addRel.addEventListener("click", addRelationship);
+    const addImg = document.getElementById("addImage");
+    if (addImg) addImg.addEventListener("click", () => uploadMedia("image"));
+    const addAud = document.getElementById("addAudio");
+    if (addAud) addAud.addEventListener("click", () => uploadMedia("audio"));
+    const rec = document.getElementById("recordAudio");
+    if (rec) rec.addEventListener("click", startRecording);
+    const stop = document.getElementById("stopRecording");
+    if (stop) stop.addEventListener("click", stopRecording);
+}
+
+function requireSelectedWord() {
+    if (!currentWordId) {
+        alert("Please select or create a dictionary word first.");
+        return false;
+    }
+    return true;
+}
+
+async function loadRelationships(wordId) {
+    try {
+        const { response, result } = await apiRequest(
+            `${DICTIONARY_API}/${wordId}/relationships`, { method: "GET" });
+        if (!response.ok || !result.success) throw new Error(result.message || "Failed to load relationships.");
+        const rel = result.relationships || {};
+        renderRelationshipList("synonymsList", rel.synonyms, "synonym", "No synonyms added.");
+        renderRelationshipList("antonymsList", rel.antonyms, "antonym", "No antonyms added.");
+        renderRelationshipList("relatedWordsList", rel.related_words, "related_word", "No related words added.");
+        renderRelationshipList("derivedWordsList", rel.derived_words, "derived_word", "No derived words added.");
+        renderRelationshipList("wordFormsList", rel.word_forms, "word_form", "No word forms added.");
+    } catch (error) {
+        console.error("Load relationships error:", error);
+    }
+}
+
+function renderRelationshipList(elementId, items, type, emptyText) {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+    if (!Array.isArray(items) || items.length === 0) {
+        el.innerHTML = `<p>${escapeHtml(emptyText)}</p>`;
+        return;
+    }
+    el.innerHTML = "";
+    items.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "relationship-item";
+        row.innerHTML = `<span>${escapeHtml(item.value || "")}</span>`;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = "Delete";
+        btn.addEventListener("click", () => deleteRelationship(type, item.id));
+        row.appendChild(btn);
+        el.appendChild(row);
+    });
+}
+
+async function addRelationship() {
+    if (!requireAuthentication() || !requireSelectedWord()) return;
+    const type = document.getElementById("relationshipType").value;
+    const valueInput = document.getElementById("relationshipValue");
+    const value = valueInput.value.trim();
+    const message = document.getElementById("relationshipMessage");
+    if (!value) { message.textContent = "Please type a word first."; return; }
+    try {
+        const { response, result } = await apiRequest(
+            `${DICTIONARY_API}/${currentWordId}/relationships`,
+            { method: "POST", body: JSON.stringify({ type, value }) });
+        if (!response.ok || !result.success) throw new Error(result.message || "Failed to add relationship.");
+        valueInput.value = "";
+        message.textContent = "Relationship added.";
+        await loadRelationships(currentWordId);
+        loadHistory(currentWordId);
+    } catch (error) {
+        message.textContent = error.message;
+    }
+}
+
+async function deleteRelationship(type, relationshipId) {
+    if (!requireSelectedWord()) return;
+    if (!confirm("Delete this relationship?")) return;
+    try {
+        const { response, result } = await apiRequest(
+            `${DICTIONARY_API}/${currentWordId}/relationships/${type}/${relationshipId}`,
+            { method: "DELETE" });
+        if (!response.ok || !result.success) throw new Error(result.message || "Failed to delete.");
+        await loadRelationships(currentWordId);
+        loadHistory(currentWordId);
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+function fileToDataUrl(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+    });
+}
+
+async function loadMedia(wordId) {
+    try {
+        const { response, result } = await apiRequest(
+            `${DICTIONARY_API}/${wordId}/media`, { method: "GET" });
+        if (!response.ok || !result.success) throw new Error(result.message || "Failed to load media.");
+        const imagesEl = document.getElementById("imagesList");
+        const audioEl = document.getElementById("audioList");
+        if (imagesEl) {
+            imagesEl.innerHTML = "";
+            if (!result.images.length) imagesEl.innerHTML = "<p>No images added.</p>";
+            result.images.forEach((img) => {
+                const card = document.createElement("div");
+                card.className = "media-card";
+                card.innerHTML =
+                    `<img src="${escapeHtml(img.image_path)}" alt="${escapeHtml(img.caption || "Dictionary image")}">` +
+                    (img.caption ? `<p>${escapeHtml(img.caption)}</p>` : "") +
+                    (img.credit ? `<p>Credit: ${escapeHtml(img.credit)}</p>` : "");
+                const btn = document.createElement("button");
+                btn.type = "button"; btn.textContent = "Delete image";
+                btn.addEventListener("click", () => deleteMedia("image", img.id));
+                card.appendChild(btn);
+                imagesEl.appendChild(card);
+            });
+        }
+        if (audioEl) {
+            audioEl.innerHTML = "";
+            if (!result.audio.length) audioEl.innerHTML = "<p>No audio added.</p>";
+            result.audio.forEach((aud) => {
+                const card = document.createElement("div");
+                card.className = "media-card";
+                card.innerHTML =
+                    `<p>${escapeHtml(aud.language === "english" ? "English" : "Rohingya")}` +
+                    `${aud.speaker ? " — " + escapeHtml(aud.speaker) : ""}</p>` +
+                    `<audio controls src="${escapeHtml(aud.audio_path)}"></audio>`;
+                const btn = document.createElement("button");
+                btn.type = "button"; btn.textContent = "Delete audio";
+                btn.addEventListener("click", () => deleteMedia("audio", aud.id));
+                card.appendChild(btn);
+                audioEl.appendChild(card);
+            });
+        }
+    } catch (error) {
+        console.error("Load media error:", error);
+    }
+}
+
+async function uploadMedia(kind) {
+    if (!requireAuthentication() || !requireSelectedWord()) return;
+    const message = document.getElementById("mediaMessage");
+    try {
+        let file = null;
+        let dataUrl = null;
+        let fileName = null;
+        if (kind === "image") {
+            file = document.getElementById("imageFile").files[0];
+            if (!file) throw new Error("Please choose an image file first.");
+            if (file.size > 2 * 1024 * 1024) throw new Error("Image is too large. Maximum 2 MB.");
+            dataUrl = await fileToDataUrl(file);
+            fileName = file.name;
+        } else {
+            if (!document.getElementById("audioConsent").checked) {
+                throw new Error("Please confirm the speaker gave consent.");
+            }
+            file = document.getElementById("audioFile").files[0];
+            if (file) {
+                if (file.size > 3 * 1024 * 1024) throw new Error("Audio is too large. Maximum 3 MB.");
+                dataUrl = await fileToDataUrl(file);
+                fileName = file.name;
+            } else if (recordedAudioBlob) {
+                if (recordedAudioBlob.size > 3 * 1024 * 1024) throw new Error("Recording is too large. Maximum 3 MB.");
+                dataUrl = await fileToDataUrl(recordedAudioBlob);
+                fileName = "recording.webm";
+            } else {
+                throw new Error("Please choose an audio file or record first.");
+            }
+        }
+        const payload = kind === "image"
+            ? { kind, data_url: dataUrl, file_name: fileName,
+                caption: document.getElementById("imageCaption").value,
+                credit: document.getElementById("imageCredit").value }
+            : { kind, data_url: dataUrl, file_name: fileName,
+                language: document.getElementById("audioLanguage").value,
+                speaker: document.getElementById("audioSpeaker").value,
+                consent: true };
+        message.textContent = "Uploading...";
+        const { response, result } = await apiRequest(
+            `${DICTIONARY_API}/${currentWordId}/media`,
+            { method: "POST", body: JSON.stringify(payload) });
+        if (!response.ok || !result.success) throw new Error(result.message || "Upload failed.");
+        message.textContent = kind === "image" ? "Image uploaded." : "Audio uploaded. It will play on the public dictionary entry.";
+        recordedAudioBlob = null;
+        await loadMedia(currentWordId);
+        loadHistory(currentWordId);
+    } catch (error) {
+        message.textContent = error.message;
+    }
+}
+
+async function deleteMedia(kind, mediaId) {
+    if (!requireSelectedWord()) return;
+    if (!confirm(`Delete this ${kind}?`)) return;
+    try {
+        const { response, result } = await apiRequest(
+            `${DICTIONARY_API}/${currentWordId}/media/${kind}/${mediaId}`,
+            { method: "DELETE" });
+        if (!response.ok || !result.success) throw new Error(result.message || "Failed to delete media.");
+        await loadMedia(currentWordId);
+        loadHistory(currentWordId);
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+async function startRecording() {
+    const status = document.getElementById("recordingStatus");
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        recordedChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (e) => { if (e.data.size) recordedChunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+            recordedAudioBlob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+            stream.getTracks().forEach((t) => t.stop());
+            const preview = document.getElementById("recordingPreview");
+            preview.src = URL.createObjectURL(recordedAudioBlob);
+            preview.style.display = "block";
+            status.textContent = "Recording ready. Press Upload Audio.";
+            document.getElementById("recordAudio").disabled = false;
+            document.getElementById("stopRecording").disabled = true;
+        };
+        mediaRecorder.start();
+        status.textContent = "Recording... speak now.";
+        document.getElementById("recordAudio").disabled = true;
+        document.getElementById("stopRecording").disabled = false;
+    } catch (error) {
+        status.textContent = "Microphone not allowed. Please allow microphone or upload a file.";
+    }
+}
+
+function stopRecording() {
+    if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+}
+
+async function loadHistory(wordId) {
+    const el = document.getElementById("historyList");
+    if (!el) return;
+    try {
+        const { response, result } = await apiRequest(
+            `${DICTIONARY_API}/${wordId}/history`, { method: "GET" });
+        if (!response.ok || !result.success) throw new Error(result.message || "Failed to load history.");
+        if (!result.history.length) {
+            el.innerHTML = "<p>No history yet. Changes you make from now will appear here.</p>";
+            return;
+        }
+        el.innerHTML = result.history.map((h) => {
+            const when = h.created_at ? new Date(h.created_at).toLocaleString() : "";
+            return `<div class="history-item">
+                <strong>${escapeHtml(h.action.replace(/_/g, " "))}</strong>
+                <span>${escapeHtml(when)}${h.user_name ? " — " + escapeHtml(h.user_name) : ""}</span>
+                ${h.details ? `<p>${escapeHtml(h.details)}</p>` : ""}
+            </div>`;
+        }).join("");
+    } catch (error) {
+        el.innerHTML = `<p>${escapeHtml(error.message)}</p>`;
+    }
 }

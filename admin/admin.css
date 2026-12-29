@@ -587,3 +587,20 @@ table tr:hover {
     filter: drop-shadow(0 4px 10px rgba(0,0,0,0.25));
 }
 
+
+/* Relationships, media, history */
+.editor-card{border:1px solid #d1d5db;border-radius:10px;padding:16px;margin:16px 0;background:#fff}
+.editor-card label{display:block;margin:10px 0 4px;font-weight:600}
+.editor-card input[type="text"],.editor-card select{width:100%;padding:9px;border:1px solid #d1d5db;border-radius:6px}
+.editor-card button{margin:12px 8px 0 0;padding:10px 16px;border:none;border-radius:8px;background:#0B6623;color:#fff;font-weight:600;cursor:pointer}
+.editor-card button:disabled{background:#9ca3af}
+.form-message{min-height:1.4em;color:#065f46;font-weight:600}
+.relationship-section,.media-section{margin:22px 0}
+.relationship-item{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border:1px solid #e5e7eb;border-radius:8px;margin:6px 0;background:#fff}
+.relationship-item button,.media-card button{padding:6px 12px;border:none;border-radius:6px;background:#b91c1c;color:#fff;cursor:pointer}
+.media-card{border:1px solid #e5e7eb;border-radius:10px;padding:12px;margin:10px 0;background:#fff}
+.media-card img{max-width:320px;width:100%;border-radius:8px;display:block;margin-bottom:8px}
+.media-card audio{width:100%;max-width:420px;display:block;margin:8px 0}
+.history-item{border-left:4px solid #0B6623;background:#fff;padding:10px 14px;margin:10px 0;border-radius:6px}
+.history-item span{color:#6b7280;margin-left:8px;font-size:13px}
+.history-item p{margin:4px 0 0}
