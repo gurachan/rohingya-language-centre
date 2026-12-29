@@ -189,8 +189,20 @@ async function getMeaningById(
 // EXPORT
 // ============================================================
 
+async function updateMeaning(connection, meaningId, meaning) {
+    const [result] = await connection.query(
+        `UPDATE dictionary_meanings
+         SET meaning_order=?, part_of_speech=?, english_definition=?, hanifi_meaning=?
+         WHERE id=?`,
+        [Number(meaning.meaning_order)||1, meaning.part_of_speech,
+         meaning.english_definition, meaning.hanifi_meaning, meaningId]
+    );
+    return result.affectedRows;
+}
+
 module.exports = {
     addMeaning,
+    updateMeaning,
     getMeaningsByWordId,
     getMeaningById
 };

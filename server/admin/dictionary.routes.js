@@ -105,6 +105,12 @@ router.post(
 );
 
 
+router.put(
+    "/:wordId/meanings/:meaningId",
+    authorize("owner","super_admin","dictionary_manager","dictionary_editor","translator"),
+    dictionaryController.updateMeaning
+);
+
 // ==========================================
 // Get Relationships By Dictionary Word ID
 // ==========================================
