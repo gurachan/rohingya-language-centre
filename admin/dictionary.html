@@ -512,110 +512,93 @@
             class="tab-content"
             style="display: none;"
         >
+            <h2>Word Relationships</h2>
+            <p>Select a word first. Each relationship has its own bar below —
+               type in that bar and press its Add button. You can type any
+               word or choose an existing dictionary word.</p>
+            <datalist id="relationshipWordOptions"></datalist>
+            <p id="relationshipMessage" class="form-message"></p>
 
-            <h2>
-                Word Relationships
-            </h2>
-
-
-            <p>
-                Manage relationships between this word
-                and other dictionary words.
-            </p>
-
-
-
-            <div class="editor-card">
-                <h3>Add Relationship</h3>
-                <p>Select a word first, then add a synonym, antonym,
-                   related word, derived word, or word form.
-                   You can type a word or choose an existing dictionary word.</p>
-                <label for="relationshipType">Relationship type</label>
-                <select id="relationshipType">
-                    <option value="synonym">Synonym</option>
-                    <option value="antonym">Antonym</option>
-                    <option value="related_word">Related word</option>
-                    <option value="derived_word">Derived word</option>
-                    <option value="word_form">Word form</option>
-                </select>
-                <label for="relationshipValue">Word</label>
-                <input id="relationshipValue" type="text"
-                       list="relationshipWordOptions"
-                       placeholder="Type a word, e.g. drinking water">
-                <datalist id="relationshipWordOptions"></datalist>
-                <button id="addRelationship" type="button">Add Relationship</button>
-                <p id="relationshipMessage" class="form-message"></p>
-            </div>
-
-            <div class="relationship-section">
-
-                <h3>
-                    Synonyms
-                </h3>
-
+            <div class="relationship-bar">
+                <h3>Synonyms</h3>
+                <div class="relationship-add-row">
+                    <input id="synonymInput" type="text"
+                           list="relationshipWordOptions"
+                           placeholder="Add a synonym, e.g. drinking water"
+                           aria-label="Synonyms">
+                    <button type="button" class="add-relationship-btn"
+                            data-type="synonym" data-input="synonymInput">
+                        Add
+                    </button>
+                </div>
                 <div id="synonymsList">
-
-                    <p>
-                        No synonyms added.
-                    </p>
-
+                    <p>No synonyms added.</p>
                 </div>
-
             </div>
 
-
-            <div class="relationship-section">
-
-                <h3>
-                    Antonyms
-                </h3>
-
+            <div class="relationship-bar">
+                <h3>Antonyms</h3>
+                <div class="relationship-add-row">
+                    <input id="antonymInput" type="text"
+                           list="relationshipWordOptions"
+                           placeholder="Add an antonym"
+                           aria-label="Antonyms">
+                    <button type="button" class="add-relationship-btn"
+                            data-type="antonym" data-input="antonymInput">
+                        Add
+                    </button>
+                </div>
                 <div id="antonymsList">
-
-                    <p>
-                        No antonyms added.
-                    </p>
-
+                    <p>No antonyms added.</p>
                 </div>
-
             </div>
 
-
-            <div class="relationship-section">
-
-                <h3>
-                    Related Words
-                </h3>
-
+            <div class="relationship-bar">
+                <h3>Related Words</h3>
+                <div class="relationship-add-row">
+                    <input id="relatedWordInput" type="text"
+                           list="relationshipWordOptions"
+                           placeholder="Add a related word, e.g. river"
+                           aria-label="Related Words">
+                    <button type="button" class="add-relationship-btn"
+                            data-type="related_word" data-input="relatedWordInput">
+                        Add
+                    </button>
+                </div>
                 <div id="relatedWordsList">
-
-                    <p>
-                        No related words added.
-                    </p>
-
+                    <p>No related words added.</p>
                 </div>
-
             </div>
 
-
-            <div class="relationship-section">
-
-                <h3>
-                    Derived Words
-                </h3>
-
+            <div class="relationship-bar">
+                <h3>Derived Words</h3>
+                <div class="relationship-add-row">
+                    <input id="derivedWordInput" type="text"
+                           list="relationshipWordOptions"
+                           placeholder="Add a derived word, e.g. watery"
+                           aria-label="Derived Words">
+                    <button type="button" class="add-relationship-btn"
+                            data-type="derived_word" data-input="derivedWordInput">
+                        Add
+                    </button>
+                </div>
                 <div id="derivedWordsList">
-
-                    <p>
-                        No derived words added.
-                    </p>
-
+                    <p>No derived words added.</p>
                 </div>
-
             </div>
 
-            <div class="relationship-section">
+            <div class="relationship-bar">
                 <h3>Word Forms</h3>
+                <div class="relationship-add-row">
+                    <input id="wordFormInput" type="text"
+                           list="relationshipWordOptions"
+                           placeholder="Add a word form, e.g. waters"
+                           aria-label="Word Forms">
+                    <button type="button" class="add-relationship-btn"
+                            data-type="word_form" data-input="wordFormInput">
+                        Add
+                    </button>
+                </div>
                 <div id="wordFormsList">
                     <p>No word forms added.</p>
                 </div>

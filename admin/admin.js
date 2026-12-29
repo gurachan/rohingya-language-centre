@@ -2709,8 +2709,18 @@ let mediaRecorder = null;
 let recordedChunks = [];
 
 function initializeRelationshipsMediaHistory() {
-    const addRel = document.getElementById("addRelationship");
-    if (addRel) addRel.addEventListener("click", addRelationship);
+    document.querySelectorAll(".add-relationship-btn").forEach((btn) => {
+        btn.addEventListener("click", () =>
+            addRelationship(btn.dataset.type, btn.dataset.input));
+    });
+    document.querySelectorAll(".relationship-add-row input").forEach((input) => {
+        input.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") {
+                const btn = input.parentElement.querySelector(".add-relationship-btn");
+                if (btn) addRelationship(btn.dataset.type, btn.dataset.input);
+            }
+        });
+    });
     const addImg = document.getElementById("addImage");
     if (addImg) addImg.addEventListener("click", () => uploadMedia("image"));
     const addAud = document.getElementById("addAudio");
@@ -2766,10 +2776,9 @@ function renderRelationshipList(elementId, items, type, emptyText) {
     });
 }
 
-async function addRelationship() {
+async function addRelationship(type, inputId) {
     if (!requireAuthentication() || !requireSelectedWord()) return;
-    const type = document.getElementById("relationshipType").value;
-    const valueInput = document.getElementById("relationshipValue");
+    const valueInput = document.getElementById(inputId);
     const value = valueInput.value.trim();
     const message = document.getElementById("relationshipMessage");
     if (!value) { message.textContent = "Please type a word first."; return; }
