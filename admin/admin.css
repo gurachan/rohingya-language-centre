@@ -572,3 +572,21 @@ table tr:hover {
 #saveMeaning:active {
     transform: translateY(1px);
 }
+
+/* ==========================================
+   LOGIN LOGO (circular)
+   ========================================== */
+
+.login-logo {
+    width: 130px;
+    height: 130px;
+    display: block;
+    margin: 0 auto 16px;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: center;
+    background: #ffffff;
+    border: 3px solid #D4AF37;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.18);
+}
+
