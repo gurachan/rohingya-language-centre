@@ -540,7 +540,7 @@ document.addEventListener(
 // ===========================================
 
 window.searchWord = searchWord;
-// Autocomplete suggestions (Oxford-style)
+// Autocomplete suggestions
 document.addEventListener("DOMContentLoaded", () => {
     const input = document.getElementById("searchInput");
     if (!input) return;
