@@ -105,6 +105,7 @@ async function addDictionary(req, res) {
     const {
         english_word,
         rohingya_hanifi_word,
+        rohingya_latin_word,
         ipa_uk,
         ipa_us,
         category_id,
@@ -143,6 +144,7 @@ async function addDictionary(req, res) {
                 {
                     english_word,
                     rohingya_hanifi_word,
+                    rohingya_latin_word,
                     ipa_uk,
                     ipa_us,
                     category_id,
@@ -227,6 +229,7 @@ async function updateDictionary(req, res) {
     const {
         english_word,
         rohingya_hanifi_word,
+        rohingya_latin_word,
         ipa_uk,
         ipa_us,
         category_id,
@@ -330,6 +333,11 @@ async function updateDictionary(req, res) {
 
                     rohingya_hanifi_word:
                         updatedHanifiWord,
+
+                    rohingya_latin_word:
+                        rohingya_latin_word
+                            ? String(rohingya_latin_word).trim()
+                            : null,
 
                     ipa_uk:
                         ipa_uk
