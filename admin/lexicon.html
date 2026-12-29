@@ -174,10 +174,21 @@ document.getElementById("importBtn").onclick = async () => {
     btn.textContent = "Import lexicon into review queue";
   }
 };
+let deletePendingArmed = false;
 document.getElementById("deletePendingBtn").onclick = async () => {
-  if (!confirm("Delete ALL pending lexicon words from the review queue? Approved and rejected rows are kept. This cannot be undone.")) return;
   const btn = document.getElementById("deletePendingBtn");
   const m = document.getElementById("importMessage");
+  if (!deletePendingArmed) {
+    deletePendingArmed = true;
+    btn.textContent = "Click again to confirm: delete ALL pending words";
+    m.textContent = "This deletes every pending lexicon word from the review queue. Approved and rejected rows are kept. This cannot be undone.";
+    setTimeout(() => {
+      deletePendingArmed = false;
+      btn.textContent = "Delete all pending words";
+    }, 30000);
+    return;
+  }
+  deletePendingArmed = false;
   btn.disabled = true;
   btn.textContent = "Deleting pending words... please wait";
   try {
