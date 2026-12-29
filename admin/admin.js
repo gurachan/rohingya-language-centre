@@ -1163,6 +1163,12 @@ function clearDictionaryForm() {
             "category"
         );
 
+    const hanifiWord =
+        document.getElementById("hanifiWord");
+
+    const latinWord =
+        document.getElementById("latinWord");
+
     const ipaUK =
         document.getElementById(
             "ipaUK"
@@ -1191,6 +1197,9 @@ function clearDictionaryForm() {
             "";
 
     }
+
+    if (hanifiWord) hanifiWord.value = "";
+    if (latinWord) latinWord.value = "";
 
     if (ipaUK) {
 
@@ -1422,6 +1431,12 @@ async function saveWord() {
             "category"
         );
 
+    const hanifiWordElement =
+        document.getElementById("hanifiWord");
+
+    const latinWordElement =
+        document.getElementById("latinWord");
+
     const ipaUKElement =
         document.getElementById(
             "ipaUK"
@@ -1455,6 +1470,12 @@ async function saveWord() {
         categoryElement
             ? categoryElement.value
             : "";
+
+    const hanifiWord =
+        hanifiWordElement ? hanifiWordElement.value.trim() : "";
+
+    const latinWord =
+        latinWordElement ? latinWordElement.value.trim() : "";
 
     const ipaUK =
         ipaUKElement
@@ -1497,6 +1518,12 @@ async function saveWord() {
 
         english_word:
             englishWord,
+
+        rohingya_hanifi_word:
+            hanifiWord || null,
+
+        rohingya_latin_word:
+            latinWord || null,
 
         ipa_uk:
             ipaUK || null,
@@ -1864,6 +1891,11 @@ async function selectDictionaryWord(
             "";
 
     }
+
+    const hanifiWordEl = document.getElementById("hanifiWord");
+    if (hanifiWordEl) hanifiWordEl.value = word.rohingya_hanifi_word || "";
+    const latinWordEl = document.getElementById("latinWord");
+    if (latinWordEl) latinWordEl.value = word.rohingya_latin_word || "";
 
     if (ipaUK) {
 
