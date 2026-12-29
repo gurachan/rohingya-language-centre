@@ -1,8 +1,9 @@
 # RLC on Oracle Cloud Always Free
 
-Decision (owner, 29 December 2026): host the RLC app on **Oracle Cloud
-Always Free** (always-on), database stays on **Aiven**. Render/Railway free
-tiers were rejected because they sleep when idle.
+Update (29 December 2026): the owner could not complete Oracle signup, so
+RLC will start on **Render's free tier** (no card; sleeps when idle) using
+the `render.yaml` blueprint in the repo root, database on **Aiven**.
+Oracle Always Free below remains the always-on upgrade path for later.
 
 Always Free allowance (checked 29 Dec 2026): Ampere A1 up to 2 OCPUs /
 12 GB RAM, 200 GB storage, 10 TB/month outbound. Oracle may reclaim
