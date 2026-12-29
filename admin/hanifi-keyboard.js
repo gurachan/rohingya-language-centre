@@ -44,7 +44,7 @@
     input.after(toggle);
   };
   document.addEventListener("DOMContentLoaded", () => {
-    ["searchInput", "hanifiWord", "hanifiMeaning"].forEach(id => {
+    ["searchInput", "hanifiWord", "hanifiMeaning", "hanifiExample"].forEach(id => {
       const el = document.getElementById(id);
       if (el) window.attachHanifiKeyboard(el);
     });

@@ -2098,7 +2098,17 @@ async function saveMeaning() {
             englishDefinition,
 
         hanifi_meaning:
-            hanifiMeaning
+            hanifiMeaning,
+
+        examples: (() => {
+            const en = document.getElementById("englishExample");
+            const ha = document.getElementById("hanifiExample");
+            const english_example = en ? en.value.trim() : "";
+            const hanifi_example = ha ? ha.value.trim() : "";
+            return (english_example || hanifi_example)
+                ? [{ english_example, hanifi_example }]
+                : [];
+        })()
 
     };
 
