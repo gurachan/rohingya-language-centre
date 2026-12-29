@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RLC Admin Setup</title>
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<div class="login-container"><div class="login-box">
+<h1>Create Owner Account</h1>
+<p>One-time setup for the Rohingya Language Centre admin panel. Choose your own password (at least 10 characters) and keep it safe.</p>
+<form id="setupForm">
+<input type="text" id="fullName" placeholder="Full name" value="Gura Chan" required>
+<input type="email" id="email" placeholder="Email" required>
+<input type="password" id="password" placeholder="Create password (10+ characters)" minlength="10" required>
+<input type="password" id="password2" placeholder="Repeat password" minlength="10" required>
+<button type="submit">Create my admin account</button>
+</form>
+<p id="msg"></p>
+</div></div>
+<script>
+const token = new URLSearchParams(location.hash.slice(1)).get("token") || "";
+document.getElementById("setupForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById("msg");
+  const pw = document.getElementById("password").value;
+  if (pw !== document.getElementById("password2").value) { msg.textContent = "Passwords do not match."; return; }
+  msg.textContent = "Creating account...";
+  try {
+    const r = await fetch("/api/v1/auth/setup-owner", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-setup-token": token },
+      body: JSON.stringify({ full_name: document.getElementById("fullName").value, email: document.getElementById("email").value, password: pw })
+    });
+    const data = await r.json();
+    if (data.success) { msg.textContent = "✅ Account created! Redirecting to login..."; setTimeout(() => location.href = "login.html", 1500); }
+    else msg.textContent = data.message || "Setup failed.";
+  } catch (err) { msg.textContent = "Network error. Try again."; }
+});
+</script>
+</body>
+</html>

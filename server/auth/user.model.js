@@ -76,8 +76,16 @@ async function createUser({
     };
 }
 
+async function countOwners() {
+    const [rows] = await db.query(
+        "SELECT COUNT(*) AS total FROM users WHERE role = 'owner';"
+    );
+    return Number(rows[0].total);
+}
+
 module.exports = {
     findUserByEmail,
     findUserById,
-    createUser
+    createUser,
+    countOwners
 };

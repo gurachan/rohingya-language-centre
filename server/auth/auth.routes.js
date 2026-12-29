@@ -3,7 +3,8 @@ const router = express.Router();
 
 const {
     register,
-    login
+    login,
+    setupOwner
 } = require("./auth.controller");
 
 const {
@@ -14,6 +15,8 @@ const {
 router.post("/register", register);
 
 router.post("/login", login);
+
+router.post("/setup-owner", setupOwner);
 
 router.get(
     "/protected",

@@ -3,7 +3,8 @@ const jwt = require("jsonwebtoken");
 
 const {
     findUserByEmail,
-    createUser
+    createUser,
+    countOwners
 } = require("./user.model");
 
 async function register(req, res) {
@@ -141,7 +142,49 @@ async function login(req, res) {
     }
 }
 
+// One-time owner creation. Disabled unless SETUP_TOKEN is configured,
+// requires that token, and refuses once an owner account exists.
+async function setupOwner(req, res) {
+    try {
+        const configured = process.env.SETUP_TOKEN;
+        if (!configured) {
+            return res.status(403).json({ success: false, message: "Owner setup is disabled." });
+        }
+        const supplied = req.get("x-setup-token") || "";
+        const a = Buffer.from(supplied);
+        const b = Buffer.from(configured);
+        const crypto = require("crypto");
+        if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+            return res.status(403).json({ success: false, message: "Invalid setup token." });
+        }
+        if ((await countOwners()) > 0) {
+            return res.status(409).json({ success: false, message: "Owner account already exists. Setup is closed." });
+        }
+        const { full_name, email, password } = req.body || {};
+        if (!full_name || !email || !password || password.length < 10) {
+            return res.status(400).json({ success: false, message: "Full name, email, and a password of at least 10 characters are required." });
+        }
+        const normalizedEmail = email.trim().toLowerCase();
+        if (await findUserByEmail(normalizedEmail)) {
+            return res.status(409).json({ success: false, message: "A user with this email already exists." });
+        }
+        const passwordHash = await bcrypt.hash(password, 12);
+        const user = await createUser({
+            full_name: full_name.trim(),
+            email: normalizedEmail,
+            password_hash: passwordHash,
+            role: "owner",
+            status: "active"
+        });
+        return res.status(201).json({ success: true, message: "Owner account created. You can now log in.", user });
+    } catch (error) {
+        console.error("SETUP OWNER ERROR:", error);
+        return res.status(500).json({ success: false, message: "Unable to create owner account." });
+    }
+}
+
 module.exports = {
     register,
-    login
+    login,
+    setupOwner
 };
