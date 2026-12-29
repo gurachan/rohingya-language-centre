@@ -46,6 +46,7 @@ word of the day,</strong> and <strong>test yourself</strong> quizzes.</p>
 <label>Password (at least 8 characters)</label>
 <input id="regPassword" type="password" autocomplete="new-password">
 <button id="registerBtn" type="button">Join free</button>
+<p id="registerMessage" class="form-message" role="status"></p>
 </div>
 
 <div class="account-card">
@@ -55,6 +56,7 @@ word of the day,</strong> and <strong>test yourself</strong> quizzes.</p>
 <label>Password</label>
 <input id="loginPassword" type="password" autocomplete="current-password">
 <button id="loginBtn" type="button">Sign in</button>
+<p id="loginMessage" class="form-message" role="status"></p>
 </div>
 <p id="accountMessage" class="form-message"></p>
 </div>
@@ -146,21 +148,59 @@ async function login(email, password) {
   localStorage.setItem(USER_KEY, JSON.stringify(data.user));
   showAccount();
 }
-document.getElementById("registerBtn").onclick = async () => {
+const registerBtn = document.getElementById("registerBtn");
+const loginBtn = document.getElementById("loginBtn");
+async function doRegister() {
+  const m = document.getElementById("registerMessage");
+  registerBtn.disabled = true;
+  registerBtn.textContent = "Creating account... please wait";
+  m.style.color = "#0B6623";
+  m.textContent = "Creating your account...";
   try {
     const email = document.getElementById("regEmail").value;
     const password = document.getElementById("regPassword").value;
     await postJson("/api/v1/auth/register", {
       full_name: document.getElementById("regName").value, email, password });
+    m.textContent = "Account created. Signing you in...";
     await login(email, password);
-  } catch (e) { msg.textContent = e.message; }
-};
-document.getElementById("loginBtn").onclick = async () => {
+  } catch (e) {
+    m.style.color = "#b00020";
+    m.textContent = e.message + (e.message.includes("already exists")
+      ? " Please use Sign in below with your password." : "");
+    m.scrollIntoView({ behavior: "smooth", block: "center" });
+  } finally {
+    registerBtn.disabled = false;
+    registerBtn.textContent = "Join free";
+  }
+}
+async function doLogin() {
+  const m = document.getElementById("loginMessage");
+  loginBtn.disabled = true;
+  loginBtn.textContent = "Signing in... please wait";
+  m.style.color = "#0B6623";
+  m.textContent = "Signing you in...";
   try {
     await login(document.getElementById("loginEmail").value,
                 document.getElementById("loginPassword").value);
-  } catch (e) { msg.textContent = e.message; }
-};
+  } catch (e) {
+    m.style.color = "#b00020";
+    m.textContent = e.message;
+    m.scrollIntoView({ behavior: "smooth", block: "center" });
+  } finally {
+    loginBtn.disabled = false;
+    loginBtn.textContent = "Sign in";
+  }
+}
+registerBtn.onclick = doRegister;
+loginBtn.onclick = doLogin;
+["regName","regEmail","regPassword"].forEach(id =>
+  document.getElementById(id).addEventListener("keydown", e => {
+    if (e.key === "Enter") doRegister();
+  }));
+["loginEmail","loginPassword"].forEach(id =>
+  document.getElementById(id).addEventListener("keydown", e => {
+    if (e.key === "Enter") doLogin();
+  }));
 document.getElementById("logoutBtn").onclick = () => {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
