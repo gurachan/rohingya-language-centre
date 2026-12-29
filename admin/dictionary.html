@@ -19,7 +19,7 @@
         href="admin.css"
     >
 
-</head>
+<style>.hanifi-keyboard{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;direction:rtl}.hanifi-keyboard button{font-size:1.4rem;min-width:44px;height:48px;border:1px solid #ccc;border-radius:8px;background:#fff;cursor:pointer}.kb-toggle{margin:6px 0;padding:8px 14px;border-radius:8px;cursor:pointer}</style></head>
 
 
 <body>
@@ -222,12 +222,6 @@
             >
 
 
-            <label for="hanifiWord">Rohingya Word (Hanifi)</label>
-            <input type="text" id="hanifiWord" dir="rtl" lang="rhg" placeholder="Enter Rohingya word in Hanifi script" autocomplete="off">
-
-            <label for="latinWord">Rohingya Word (Latin)</label>
-            <input type="text" id="latinWord" placeholder="Enter Rohingya word in Latin script" autocomplete="off">
-
             <!-- Category -->
 
             <label for="category">
@@ -240,17 +234,31 @@
                     Select category
                 </option>
 
-                <option value="1">Daily Life</option>
-<option value="2">Family</option>
-<option value="3">Food</option>
-<option value="4">Animals</option>
-<option value="5">Human Body</option>
-<option value="6">Health</option>
-<option value="7">Education</option>
-<option value="8">Culture</option>
-<option value="9">Religion</option>
-<option value="10">Nature</option>
-</select>
+                <option value="1">
+                    Food
+                </option>
+
+                <option value="2">
+                    Animals
+                </option>
+
+                <option value="3">
+                    Education
+                </option>
+
+                <option value="4">
+                    Health
+                </option>
+
+                <option value="5">
+                    Science
+                </option>
+
+                <option value="6">
+                    Religion
+                </option>
+
+            </select>
 
 
             <!-- British IPA -->
@@ -660,6 +668,7 @@
 
 
 <script src="admin.js"></script>
+<script src="hanifi-keyboard.js"></script>
 
 </body>
 
