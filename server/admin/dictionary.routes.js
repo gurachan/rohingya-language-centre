@@ -21,7 +21,8 @@ const { getHistory } =
 
 const {
     authenticate,
-    authorize
+    authorize,
+    requireStaff
 } = require("../auth/auth.middleware");
 
 
@@ -30,6 +31,7 @@ const {
 // ==========================================
 
 router.use(authenticate);
+router.use(requireStaff);
 
 
 // ==========================================

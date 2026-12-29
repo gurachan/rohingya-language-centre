@@ -11,10 +11,10 @@ async function register(req, res) {
     try {
         const { full_name, email, password } = req.body;
 
-        if (!full_name || !email || !password) {
+        if (!full_name || !email || !password || password.length < 8) {
             return res.status(400).json({
                 success: false,
-                message: "Full name, email, and password are required."
+                message: "Full name, email, and a password of at least 8 characters are required."
             });
         }
 
@@ -41,7 +41,7 @@ async function register(req, res) {
 
         return res.status(201).json({
             success: true,
-            message: "User registered successfully.",
+            message: "Learner account created. Welcome to Rohingya Language Centre.",
             user
         });
 
@@ -114,7 +114,9 @@ async function login(req, res) {
             },
             process.env.JWT_SECRET,
             {
-                expiresIn: "8h"
+                // Public learners stay signed in longer for regular
+                // learning; staff sessions stay short for security.
+                expiresIn: user.role === "viewer" ? "30d" : "8h"
             }
         );
 

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Users | RLCMS</title>
+<title>Team Users | RLCMS</title>
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="stylesheet" href="admin.css"></head>
 <body><div class="admin-container">
@@ -11,7 +11,7 @@
 <nav aria-label="RLCMS Navigation"><ul>
 <li><a href="dashboard.html">Dashboard</a></li>
 <li><a href="dictionary.html">Dictionary</a></li>
-<li><a href="users.html">Public Users</a></li>
+<li><a href="users.html">Team Users</a></li>
 <li><a href="developers.html">Developers / Staff</a></li>
 <li><a href="activity.html">Activity / Audit</a></li>
 <li><a href="security.html">Security</a></li>
@@ -21,9 +21,13 @@
 </aside>
 
 <main class="content">
-<h1>Users</h1>
-<p>Staff accounts for the RLCMS admin panel. Only the Owner and Super Admin
-can manage users. The owner account is protected.</p>
+<h1>Team Users</h1>
+<p>Team accounts for the RLCMS admin panel, created by the Owner:
+Owner, Super Admin, Dictionary Manager, Dictionary Editor, Translator,
+Reviewer, Audio Editor, and Image Editor. Each person can use the admin
+panel according to their role. There is no viewer role in the team.
+Public learners create their own account on the public website and
+cannot access this admin panel.</p>
 <div class="editor-card">
 <h3>Add Staff User</h3>
 <label>Full name</label><input id="newName" type="text" placeholder="Full name">
@@ -34,8 +38,12 @@ can manage users. The owner account is protected.</p>
 <button id="createUser" type="button">Create User</button>
 <p id="usersMessage" class="form-message"></p>
 </div>
-<h2>All Users</h2>
-<div id="usersList"><p>Loading users...</p></div>
+<h2>Team Members</h2>
+<div id="usersList"><p>Loading team...</p></div>
+<h2>Public Learner Accounts</h2>
+<p>People who created an account on the public website for learning.
+They cannot access the admin panel. You can block an account here if needed.</p>
+<div id="publicUsersList"><p>Loading public users...</p></div>
 </main></div>
 <script>
 const token = localStorage.getItem("rlcms_token");
@@ -53,7 +61,7 @@ async function api(path, options = {}) {
   return data;
 }
 
-const ROLES = ["super_admin","dictionary_manager","dictionary_editor","translator","reviewer","audio_editor","image_editor","viewer"];
+const ROLES = ["super_admin","dictionary_manager","dictionary_editor","translator","reviewer","audio_editor","image_editor"];
 const roleSelect = document.getElementById("newRole");
 roleSelect.innerHTML = ROLES.map(r => `<option value="${r}">${r.replace(/_/g," ")}</option>`).join("");
 roleSelect.value = "dictionary_editor";
@@ -101,6 +109,30 @@ async function loadUsers() {
       }
       el.appendChild(card);
     });
+    const pub = document.getElementById("publicUsersList");
+    if (pub) {
+      pub.innerHTML = "";
+      const list = data.public_users || [];
+      if (!list.length) pub.innerHTML = "<p>No public learner accounts yet.</p>";
+      list.forEach(u => {
+        const card = document.createElement("div");
+        card.className = "media-card";
+        card.innerHTML = `<strong>${esc(u.full_name)}</strong> — ${esc(u.email)}
+          <p>Status: ${esc(u.status)} · Joined: ${u.created_at ? new Date(u.created_at).toLocaleDateString() : "—"}</p>`;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = u.status === "active" ? "Block" : "Unblock";
+        btn.onclick = async () => {
+          try {
+            await api("/users/" + u.id, { method: "PUT", body: JSON.stringify({
+              role: "viewer", status: u.status === "active" ? "blocked" : "active" })});
+            loadUsers();
+          } catch (e) { alert(e.message); }
+        };
+        card.appendChild(btn);
+        pub.appendChild(card);
+      });
+    }
   } catch (e) { el.innerHTML = "<p>" + esc(e.message) + "</p>"; }
 }
 document.getElementById("createUser").onclick = async () => {

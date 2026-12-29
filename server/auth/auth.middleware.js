@@ -79,7 +79,34 @@ function authorize(...allowedRoles) {
     };
 }
 
+// Staff = team accounts created by the owner (owner, super admin,
+// dictionary manager/editor, translator, reviewer, audio/image
+// editor). Public learner accounts (role "viewer" internally)
+// belong on the public website and can never use the admin panel.
+const STAFF_ROLES = [
+    "owner", "super_admin", "dictionary_manager", "dictionary_editor",
+    "translator", "reviewer", "audio_editor", "image_editor"
+];
+
+function requireStaff(req, res, next) {
+    if (!req.user) {
+        return res.status(401).json({
+            success: false,
+            message: "Authentication required."
+        });
+    }
+    if (!STAFF_ROLES.includes(req.user.role)) {
+        return res.status(403).json({
+            success: false,
+            message: "Public learner accounts cannot access the admin panel. Please use your account on the public website."
+        });
+    }
+    next();
+}
+
 module.exports = {
     authenticate,
-    authorize
+    authorize,
+    requireStaff,
+    STAFF_ROLES
 };

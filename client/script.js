@@ -265,6 +265,7 @@ function displayWord(rows) {
                 <h2 class="headword">${englishWord}</h2>
                 <span class="pos">${pos}</span>
                 ${audioPath ? `<button class="audio-btn" onclick="new Audio('${escapeHTML(audioPath)}').play()" aria-label="Listen">🔊</button>` : ""}
+                <button class="save-word-btn" onclick="saveWordToAccount(${Number(firstRow.word_id) || 0})">Save word</button>
             </div>
             <p class="pron">UK ${ipaUK} &nbsp; US ${ipaUS}</p>
             <p class="rohingya-line"><span dir="rtl" lang="rhg" class="hanifi-big">${hanifiWord}</span>
@@ -568,3 +569,27 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!box.contains(e.target) && e.target !== input) box.style.display = "none";
     });
 });
+
+
+async function saveWordToAccount(wordId) {
+    const token = localStorage.getItem("rlc_public_token");
+    if (!token) {
+        alert("Create a free learner account to save words for regular learning.");
+        window.location.href = "account.html";
+        return;
+    }
+    try {
+        const res = await fetch("/api/v1/account/saved-words", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + token
+            },
+            body: JSON.stringify({ word_id: wordId })
+        });
+        const data = await res.json().catch(() => ({}));
+        alert(data.message || (res.ok ? "Word saved." : "Could not save word."));
+    } catch (e) {
+        alert("Could not save word. Please try again.");
+    }
+}

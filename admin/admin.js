@@ -55,6 +55,7 @@ function initializeAdminNavigation() {
         "Dashboard": "dashboard.html",
         "Dictionary": "dictionary.html",
         "Users": "users.html",
+        "Team Users": "users.html",
         "Public Users": "users.html",
         "Settings": "settings.html",
         "History": "history.html",
@@ -430,6 +431,12 @@ async function handleLogin(event) {
                 "Login succeeded but no authentication token was returned."
             );
 
+        }
+
+        if (result.user && result.user.role === "viewer") {
+            alert("This is a public learner account. Please log in on the public website Account page. The admin panel is only for the RLC team.");
+            window.location.href = "/account.html";
+            return;
         }
 
         saveAuthentication(
