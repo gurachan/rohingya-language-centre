@@ -38,6 +38,20 @@ cannot access this admin panel.</p>
 <button id="createUser" type="button">Create User</button>
 <p id="usersMessage" class="form-message"></p>
 </div>
+<div class="media-card">
+<h2>Transfer Ownership</h2>
+<p>Only the current Owner can do this. If you no longer want to be Owner,
+choose a team member to become the new Owner and confirm with your password.
+You will become Super Admin, so you are not locked out. The new Owner then
+controls team accounts and ownership.</p>
+<label>New Owner</label>
+<select id="newOwnerSelect"><option value="">Loading team...</option></select>
+<label>Your password</label>
+<input id="transferPassword" type="password" autocomplete="current-password">
+<button id="transferOwnerBtn" type="button">Transfer ownership</button>
+<p id="transferMessage"></p>
+</div>
+
 <h2>Team Members</h2>
 <div id="usersList"><p>Loading team...</p></div>
 <h2>Public Learner Accounts</h2>
@@ -119,6 +133,12 @@ async function loadUsers() {
       }
       el.appendChild(card);
     });
+    const ownerSelect = document.getElementById("newOwnerSelect");
+    if (ownerSelect) {
+      ownerSelect.innerHTML = '<option value="">Choose new owner...</option>' +
+        data.users.filter(u => u.role !== "owner" && u.status === "active")
+          .map(u => `<option value="${u.id}">${esc(u.full_name)} — ${esc(u.role.replace(/_/g," "))}</option>`).join("");
+    }
     const pub = document.getElementById("publicUsersList");
     if (pub) {
       pub.innerHTML = "";
