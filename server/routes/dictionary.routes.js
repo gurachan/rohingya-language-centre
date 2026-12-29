@@ -8,6 +8,8 @@ const mediaController = require("../admin/media.controller");
 
 router.get("/suggest", dictionaryController.suggest);
 
+router.get("/word-of-the-day", dictionaryController.wordOfTheDay);
+
 router.get("/media/:kind/:mediaId", mediaController.serveMediaFile);
 
 router.get(

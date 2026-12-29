@@ -69,7 +69,25 @@ async function suggestWords(q) {
     return rows;
 }
 
+async function wordOfTheDay() {
+    const [rows] = await db.query(
+        `SELECT w.id AS word_id, w.english_word, w.rohingya_hanifi_word,
+                w.rohingya_latin_word, w.ipa_uk, w.ipa_us,
+                (SELECT english_definition FROM dictionary_meanings
+                 WHERE word_id = w.id ORDER BY meaning_order ASC LIMIT 1) AS english_definition,
+                (SELECT audio_path FROM audio
+                 WHERE word_id = w.id AND language='rohingya_hanifi' LIMIT 1) AS audio_path
+         FROM dictionary_words w
+         WHERE w.status = 'published'
+         ORDER BY w.id ASC`
+    );
+    if (!rows.length) return null;
+    const day = Math.floor(Date.now() / 86400000);
+    return rows[day % rows.length];
+}
+
 module.exports = {
     findWord,
-    suggestWords
+    suggestWords,
+    wordOfTheDay
 };
