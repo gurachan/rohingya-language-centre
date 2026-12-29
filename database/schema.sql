@@ -338,6 +338,12 @@ CREATE TABLE images (
 
     image_path VARCHAR(500) NOT NULL,
 
+    file_name VARCHAR(255) NULL,
+    mime_type VARCHAR(100) NULL,
+    file_data LONGTEXT NULL,
+    caption VARCHAR(500) NULL,
+    credit VARCHAR(500) NULL,
+
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT fk_image_word
@@ -366,6 +372,12 @@ CREATE TABLE audio (
     ) NOT NULL,
 
     audio_path VARCHAR(500) NOT NULL,
+
+    file_name VARCHAR(255) NULL,
+    mime_type VARCHAR(100) NULL,
+    file_data LONGTEXT NULL,
+    speaker VARCHAR(255) NULL,
+    consent TINYINT(1) NOT NULL DEFAULT 0,
 
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
@@ -476,4 +488,29 @@ CREATE TABLE settings (
 
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP
+);
+
+
+-- ==========================================
+-- DICTIONARY HISTORY / AUDIT TRAIL
+-- ==========================================
+
+CREATE TABLE dictionary_history (
+
+    id INT AUTO_INCREMENT PRIMARY KEY,
+
+    word_id INT NOT NULL,
+
+    user_id INT NULL,
+
+    user_name VARCHAR(255) NULL,
+
+    action VARCHAR(100) NOT NULL,
+
+    details TEXT NULL,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    INDEX idx_history_word (word_id, created_at)
+
 );

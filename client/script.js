@@ -252,6 +252,11 @@ function displayWord(rows) {
     const latinWord = escapeHTML(firstRow.rohingya_latin_word || "");
     const audioPath = firstRow.audio_path || "";
     const synonyms = escapeHTML(firstRow.synonyms || "");
+    const antonyms = escapeHTML(firstRow.antonyms || "");
+    const relatedWords = escapeHTML(firstRow.related_words || "");
+    const derivedWords = escapeHTML(firstRow.derived_words || "");
+    const wordForms = escapeHTML(firstRow.word_forms || "");
+    const imagePath = firstRow.image_path || "";
     const pos = meanings.length ? escapeHTML(meanings[0].partOfSpeech) : "";
 
     result.innerHTML = `
@@ -272,7 +277,12 @@ function displayWord(rows) {
             </ol>
             ${examples.length ? `<h3>Examples</h3>` + examples.map(e =>
                 `<p class="example">“${escapeHTML(e.english)}”<br><span dir="rtl" lang="rhg">${escapeHTML(e.hanifi)}</span></p>`).join("") : ""}
+            ${imagePath ? `<img class="entry-image" src="${escapeHTML(imagePath)}" alt="${englishWord}">` : ""}
             ${synonyms ? `<p class="synonyms"><strong>Synonyms:</strong> ${synonyms}</p>` : ""}
+            ${antonyms ? `<p class="synonyms"><strong>Antonyms:</strong> ${antonyms}</p>` : ""}
+            ${relatedWords ? `<p class="synonyms"><strong>Related words:</strong> ${relatedWords}</p>` : ""}
+            ${derivedWords ? `<p class="synonyms"><strong>Derived words:</strong> ${derivedWords}</p>` : ""}
+            ${wordForms ? `<p class="synonyms"><strong>Word forms:</strong> ${wordForms}</p>` : ""}
         </article>
     `;
 

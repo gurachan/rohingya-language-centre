@@ -3,9 +3,12 @@ const express = require("express");
 const router = express.Router();
 
 const dictionaryController = require("../controllers/dictionary.controller");
+const mediaController = require("../admin/media.controller");
 
 
 router.get("/suggest", dictionaryController.suggest);
+
+router.get("/media/:kind/:mediaId", mediaController.serveMediaFile);
 
 router.get(
     "/:word",

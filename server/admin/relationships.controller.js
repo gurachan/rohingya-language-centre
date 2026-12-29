@@ -4,6 +4,7 @@
 // ============================================================
 
 const db = require("../config/database");
+const { recordHistory } = require("./history");
 
 
 // ============================================================
@@ -280,6 +281,18 @@ async function addRelationship(req, res) {
         }
 
 
+        const [existing] = await db.query(
+            `SELECT id FROM ${config.table}
+             WHERE word_id = ? AND LOWER(${config.column}) = LOWER(?) LIMIT 1`,
+            [wordId, value]
+        );
+        if (existing.length > 0) {
+            return res.status(409).json({
+                success: false,
+                message: "That relationship already exists for this word."
+            });
+        }
+
         const query = `
             INSERT INTO ${config.table}
             (
@@ -299,6 +312,9 @@ async function addRelationship(req, res) {
                 ]
             );
 
+
+        await recordHistory(wordId, req.user, "relationship_added",
+            `${type} added: ${value}`);
 
         return res.status(201).json({
 
@@ -445,6 +461,9 @@ async function deleteRelationship(req, res) {
 
         }
 
+
+        await recordHistory(wordId, req.user, "relationship_deleted",
+            `${type} relationship #${relationshipId} deleted`);
 
         return res.json({
 

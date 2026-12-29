@@ -45,7 +45,7 @@ app.use(cors());
 // Body Parser
 // ==========================================
 
-app.use(express.json());
+app.use(express.json({ limit: "6mb" }));
 
 app.use(
     express.urlencoded({
