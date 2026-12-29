@@ -249,55 +249,31 @@ function displayWord(rows) {
     // Public Dictionary Result
     // ===========================================
 
+    const latinWord = escapeHTML(firstRow.rohingya_latin_word || "");
+    const audioPath = firstRow.audio_path || "";
+    const synonyms = escapeHTML(firstRow.synonyms || "");
+    const pos = meanings.length ? escapeHTML(meanings[0].partOfSpeech) : "";
+
     result.innerHTML = `
-
-        <div class="dictionary-card">
-
-            <h2>
-                ${englishWord}
-            </h2>
-
-            <p>
-                <strong>
-                    Rohingya Hanifi:
-                </strong>
-                ${hanifiWord}
-            </p>
-
-            <hr>
-
-            <h3>
-                Pronunciation
-            </h3>
-
-            <p>
-                <strong>UK IPA:</strong>
-                ${ipaUK}
-            </p>
-
-            <p>
-                <strong>US IPA:</strong>
-                ${ipaUS}
-            </p>
-
-            <hr>
-
-            <h3>
-                Meanings
-            </h3>
-
-            ${meaningsHTML}
-
-            <hr>
-
-            <h3>
-                Examples
-            </h3>
-
-            ${examplesHTML}
-
-        </div>
-
+        <article class="oxford-entry">
+            <div class="entry-head">
+                <h2 class="headword">${englishWord}</h2>
+                <span class="pos">${pos}</span>
+                ${audioPath ? `<button class="audio-btn" onclick="new Audio('${escapeHTML(audioPath)}').play()" aria-label="Listen">🔊</button>` : ""}
+            </div>
+            <p class="pron">UK ${ipaUK} &nbsp; US ${ipaUS}</p>
+            <p class="rohingya-line"><span dir="rtl" lang="rhg" class="hanifi-big">${hanifiWord}</span>
+            ${latinWord ? `<span class="latin-word">${latinWord}</span>` : ""}</p>
+            <ol class="senses">
+            ${meanings.map(m => `<li>
+                <p class="definition">${escapeHTML(m.englishDefinition)}</p>
+                <p class="hanifi-meaning" dir="rtl" lang="rhg">${escapeHTML(m.hanifiMeaning)}</p>
+            </li>`).join("")}
+            </ol>
+            ${examples.length ? `<h3>Examples</h3>` + examples.map(e =>
+                `<p class="example">“${escapeHTML(e.english)}”<br><span dir="rtl" lang="rhg">${escapeHTML(e.hanifi)}</span></p>`).join("") : ""}
+            ${synonyms ? `<p class="synonyms"><strong>Synonyms:</strong> ${synonyms}</p>` : ""}
+        </article>
     `;
 
 }
@@ -382,8 +358,13 @@ async function searchWord() {
         }
 
 
-        const rows =
+        const payload =
             await response.json();
+
+        const rows =
+            Array.isArray(payload)
+                ? payload
+                : (payload.data || []);
 
 
         if (
@@ -542,3 +523,38 @@ document.addEventListener(
 // ===========================================
 
 window.searchWord = searchWord;
+// Autocomplete suggestions (Oxford-style)
+document.addEventListener("DOMContentLoaded", () => {
+    const input = document.getElementById("searchInput");
+    if (!input) return;
+    const box = document.createElement("div");
+    box.className = "suggestions"; box.style.display = "none";
+    input.parentNode.style.position = "relative";
+    input.parentNode.appendChild(box);
+    let timer;
+    input.addEventListener("input", () => {
+        clearTimeout(timer);
+        const q = input.value.trim();
+        if (!q) { box.style.display = "none"; return; }
+        timer = setTimeout(async () => {
+            try {
+                const r = await fetch(`/api/v1/dictionary/suggest?q=${encodeURIComponent(q)}`);
+                const j = await r.json();
+                const items = j.data || [];
+                if (!items.length) { box.style.display = "none"; return; }
+                box.innerHTML = items.map(i =>
+                    `<div class="suggestion" data-w="${escapeHTML(i.english_word)}"><strong>${escapeHTML(i.english_word)}</strong> <span dir="rtl" lang="rhg">${escapeHTML(i.rohingya_hanifi_word || "")}</span> <em>${escapeHTML(i.rohingya_latin_word || "")}</em></div>`).join("");
+                box.style.display = "block";
+                box.querySelectorAll(".suggestion").forEach(el =>
+                    el.addEventListener("click", () => {
+                        input.value = el.dataset.w;
+                        box.style.display = "none";
+                        searchWord();
+                    }));
+            } catch (e) { box.style.display = "none"; }
+        }, 200);
+    });
+    document.addEventListener("click", e => {
+        if (!box.contains(e.target) && e.target !== input) box.style.display = "none";
+    });
+});

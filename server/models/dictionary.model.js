@@ -19,7 +19,9 @@ async function findWord(word) {
 
             e.id AS example_id,
             e.english_example,
-            e.hanifi_example
+            e.hanifi_example,
+            (SELECT audio_path FROM audio WHERE word_id = dw.id AND language='rohingya_hanifi' LIMIT 1) AS audio_path,
+            (SELECT GROUP_CONCAT(synonym SEPARATOR ', ') FROM synonyms WHERE word_id = dw.id) AS synonyms
 
         FROM dictionary_words dw
 
@@ -50,6 +52,19 @@ async function findWord(word) {
     return rows;
 }
 
+async function suggestWords(q) {
+    const like = q.replace(/[%_\\]/g, "") + "%";
+    const [rows] = await db.query(
+        `SELECT english_word, rohingya_hanifi_word, rohingya_latin_word
+         FROM dictionary_words
+         WHERE status='published' AND (english_word LIKE ? OR rohingya_latin_word LIKE ? OR rohingya_hanifi_word LIKE ?)
+         ORDER BY english_word ASC LIMIT 10`,
+        [like, like, like]
+    );
+    return rows;
+}
+
 module.exports = {
-    findWord
+    findWord,
+    suggestWords
 };

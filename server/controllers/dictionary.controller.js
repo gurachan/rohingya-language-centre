@@ -58,6 +58,19 @@ async function searchWord(req, res) {
 }
 
 
+async function suggest(req, res) {
+    try {
+        const q = (req.query.q || "").trim();
+        if (!q) return res.json({ success: true, data: [] });
+        const data = await dictionaryModel.suggestWords(q);
+        return res.json({ success: true, data });
+    } catch (error) {
+        console.error("SUGGEST ERROR:", error.sqlMessage || error.message);
+        return res.status(500).json({ success: false, message: "Internal server error" });
+    }
+}
+
 module.exports = {
-    searchWord
+    searchWord,
+    suggest
 };
