@@ -1,0 +1,5 @@
+# Replace with the real domain once registered; Caddy gets HTTPS automatically.
+# Until then, use ":80" to serve on the server IP over plain HTTP for testing.
+:80 {
+	reverse_proxy localhost:5000
+}

@@ -1,6 +1,6 @@
 # RLC Deployment Guide
 
-**Status:** Prepared 28 December 2026. Live database confirmed by the owner on 28 December 2026: **Aiven**. App hosting is still to confirm (see "Open decisions").
+**Status:** Prepared 28 December 2026. Live database confirmed by the owner on 28 December 2026: **Aiven**. App hosting decided 29 December 2026: **Oracle Cloud Always Free** — see ORACLE_HOSTING.md.
 
 ## What we know about the current setup
 
