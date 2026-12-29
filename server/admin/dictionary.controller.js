@@ -685,7 +685,29 @@ async function searchDictionary(req, res) {
 // EXPORT
 // ============================================================
 
+async function updateMeaning(req, res) {
+    const meaningId = Number(req.params.meaningId);
+    const { meaning_order, part_of_speech, english_definition, hanifi_meaning } = req.body;
+    if (!meaningId || !part_of_speech || !english_definition || !hanifi_meaning) {
+        return res.status(400).json({ success:false, message:"Meaning fields are required." });
+    }
+    const connection = await db.getConnection();
+    try {
+        const rows = await meaningModel.updateMeaning(connection, meaningId, {
+            meaning_order, part_of_speech,
+            english_definition: String(english_definition).trim(),
+            hanifi_meaning: String(hanifi_meaning).trim()
+        });
+        if (!rows) return res.status(404).json({ success:false, message:"Meaning not found." });
+        return res.json({ success:true, message:"Meaning updated successfully.", meaningId });
+    } catch (error) {
+        console.error("UPDATE MEANING ERROR:", error.sqlMessage || error.message);
+        return res.status(500).json({ success:false, message:"Unable to update meaning." });
+    } finally { connection.release(); }
+}
+
 module.exports = {
+    updateMeaning,
     getAllWords,
     getWord,
     addDictionary,

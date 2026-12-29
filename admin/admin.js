@@ -2119,9 +2119,11 @@ async function saveMeaning() {
             result
         } =
             await apiRequest(
-                `${DICTIONARY_API}/${currentWordId}/meanings`,
+                window.editingMeaningId
+                    ? `${DICTIONARY_API}/${currentWordId}/meanings/${window.editingMeaningId}`
+                    : `${DICTIONARY_API}/${currentWordId}/meanings`,
                 {
-                    method: "POST",
+                    method: window.editingMeaningId ? "PUT" : "POST",
 
                     body:
                         JSON.stringify(
@@ -2154,6 +2156,8 @@ async function saveMeaning() {
             "Dictionary meaning saved successfully."
         );
 
+        window.editingMeaningId = null;
+        document.getElementById("saveMeaning").textContent = "Save Meaning";
         clearMeaningForm();
 
         await loadMeanings(
@@ -2341,6 +2345,19 @@ function renderMeanings(
                     </p>
                 `;
 
+            const editBtn = document.createElement("button");
+            editBtn.type = "button";
+            editBtn.textContent = "✏️ Edit Meaning";
+            editBtn.addEventListener("click", () => {
+                window.editingMeaningId = meaning.id;
+                document.getElementById("meaningOrder").value = meaning.meaning_order || 1;
+                document.getElementById("meaningPartOfSpeech").value = meaning.part_of_speech || "";
+                document.getElementById("englishDefinition").value = meaning.english_definition || "";
+                document.getElementById("hanifiMeaning").value = meaning.hanifi_meaning || "";
+                document.getElementById("saveMeaning").textContent = "Update Meaning";
+                document.getElementById("hanifiMeaning").focus();
+            });
+            item.appendChild(editBtn);
             list.appendChild(
                 item
             );
