@@ -604,3 +604,10 @@ table tr:hover {
 .history-item{border-left:4px solid #0B6623;background:#fff;padding:10px 14px;margin:10px 0;border-radius:6px}
 .history-item span{color:#6b7280;margin-left:8px;font-size:13px}
 .history-item p{margin:4px 0 0}
+
+/* Separate relationship bars */
+.relationship-bar{border:1px solid #d1d5db;border-radius:10px;padding:14px 16px;margin:14px 0;background:#fff}
+.relationship-bar h3{margin:0 0 10px}
+.relationship-add-row{display:flex;gap:8px;margin-bottom:10px}
+.relationship-add-row input{flex:1;padding:10px;border:1px solid #d1d5db;border-radius:8px;font-size:15px}
+.relationship-add-row button{padding:10px 20px;border:none;border-radius:8px;background:#0B6623;color:#fff;font-weight:600;cursor:pointer}
