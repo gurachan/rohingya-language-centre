@@ -5,7 +5,7 @@ const { ensureHistoryTable } = require("./history");
 
 const ROLES = [
     "super_admin", "dictionary_manager", "dictionary_editor",
-    "translator", "reviewer", "audio_editor", "image_editor", "viewer"
+    "translator", "reviewer", "audio_editor", "image_editor"
 ];
 const STATUSES = ["active", "inactive", "blocked"];
 
@@ -15,7 +15,13 @@ async function listUsers(req, res) {
             `SELECT id, full_name, email, role, status, last_login, created_at
              FROM users ORDER BY id ASC`
         );
-        return res.json({ success: true, users: rows });
+        return res.json({
+            success: true,
+            // Staff/team accounts only (no viewer role in the team).
+            users: rows.filter((u) => u.role !== "viewer"),
+            // Public learner accounts created on the public website.
+            public_users: rows.filter((u) => u.role === "viewer")
+        });
     } catch (error) {
         console.error("LIST USERS ERROR:", error);
         return res.status(500).json({ success: false, message: "Failed to load users." });
@@ -63,7 +69,7 @@ async function createUser(req, res) {
 async function updateUser(req, res) {
     const userId = Number(req.params.userId);
     const { role, status } = req.body || {};
-    if (!userId || !ROLES.includes(role) || !STATUSES.includes(status)) {
+    if (!userId || !(ROLES.includes(role) || role === "viewer") || !STATUSES.includes(status)) {
         return res.status(400).json({ success: false, message: "Valid role and status are required." });
     }
     if (role === "super_admin" && req.user.role !== "owner") {
@@ -74,6 +80,15 @@ async function updateUser(req, res) {
         if (!rows.length) return res.status(404).json({ success: false, message: "User not found." });
         if (rows[0].role === "owner") {
             return res.status(403).json({ success: false, message: "The owner account cannot be changed here." });
+        }
+        if (rows[0].role === "viewer") {
+            // Public learner: owner may only activate/block, never
+            // turn a public account into staff from this endpoint.
+            await db.query("UPDATE users SET status = ? WHERE id = ?", [status, userId]);
+            return res.json({ success: true, message: "Public user status updated." });
+        }
+        if (!ROLES.includes(role)) {
+            return res.status(400).json({ success: false, message: "Please choose a valid staff role." });
         }
         if (userId === req.user.id && status !== "active") {
             return res.status(400).json({ success: false, message: "You cannot deactivate your own account." });

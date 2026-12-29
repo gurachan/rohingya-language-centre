@@ -1,9 +1,10 @@
 const express = require("express");
 const router = express.Router();
 const controller = require("./admin.controller");
-const { authenticate, authorize } = require("../auth/auth.middleware");
+const { authenticate, authorize, requireStaff } = require("../auth/auth.middleware");
 
 router.use(authenticate);
+router.use(requireStaff);
 
 const managers = authorize("owner", "super_admin");
 

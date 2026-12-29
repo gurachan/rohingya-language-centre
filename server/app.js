@@ -25,6 +25,9 @@ const adminRoutes =
 const authRoutes =
     require("./auth/auth.routes");
 
+const accountRoutes =
+    require("./account/account.routes");
+
 dotenv.config();
 
 const app = express();
@@ -80,6 +83,11 @@ app.use(morgan("dev"));
 app.use(
     "/api/v1/auth",
     authRoutes
+);
+
+app.use(
+    "/api/v1/account",
+    accountRoutes
 );
 
 app.use(

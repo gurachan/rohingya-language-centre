@@ -472,3 +472,9 @@ footer p{
 .hanifi-keyboard button:hover{background:#fdf6e3}
 
 .entry-image{max-width:340px;width:100%;border-radius:12px;margin:14px 0;display:block}
+
+.account-card{border:1px solid #d1d5db;border-radius:12px;padding:18px;margin:16px auto;max-width:560px;background:#fff;text-align:left}
+.account-card label{display:block;margin:12px 0 4px;font-weight:600}
+.account-card input{width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box}
+.account-card button{margin-top:14px;padding:10px 18px;border:none;border-radius:8px;background:#0B6623;color:#fff;font-weight:600;cursor:pointer}
+.save-word-btn{margin-left:10px;padding:8px 14px;border:none;border-radius:8px;background:#0B6623;color:#fff;font-weight:600;cursor:pointer}

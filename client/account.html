@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Account — Rohingya Language Centre</title>
+<meta name="description" content="Create a free Rohingya Language Centre learner account, save words, and learn Rohingya regularly.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+</head>
+<body>
+<header class="site-header">
+<div class="container">
+<img src="/logo.svg" alt="Rohingya Language Centre Logo" class="logo">
+<h1>My Account</h1>
+<p class="tagline">Save words and learn Rohingya regularly</p>
+<nav class="navbar">
+<a href="index.html">🏠 Home</a>
+<a href="dictionary.html">📖 Dictionary</a>
+<a href="corpus.html">📚 Corpus</a>
+<a href="research.html">🤖 Research &amp; AI</a>
+<a href="voice.html">🎤 Voice</a>
+<a href="about.html">ℹ️ About</a>
+<a href="support.html">❤️ Support Us</a>
+<a href="contact.html">📞 Contact</a>
+<a href="account.html">👤 Account</a>
+</nav>
+</div>
+</header>
+
+<section class="dictionary-search">
+<div class="container">
+<div id="authForms">
+<h2>Create a free learner account</h2>
+<p>Anyone can create an account here on the public website to save words
+and come back for regular learning. This account does not give admin-panel
+access — the admin panel is only for the RLC team.</p>
+
+<div class="account-card">
+<h3>Register</h3>
+<label>Full name</label>
+<input id="regName" type="text" autocomplete="name">
+<label>Email</label>
+<input id="regEmail" type="email" autocomplete="email">
+<label>Password (at least 8 characters)</label>
+<input id="regPassword" type="password" autocomplete="new-password">
+<button id="registerBtn" type="button">Create Account</button>
+</div>
+
+<div class="account-card">
+<h3>Log in</h3>
+<label>Email</label>
+<input id="loginEmail" type="email" autocomplete="email">
+<label>Password</label>
+<input id="loginPassword" type="password" autocomplete="current-password">
+<button id="loginBtn" type="button">Log In</button>
+</div>
+<p id="accountMessage" class="form-message"></p>
+</div>
+
+<div id="accountHome" style="display:none;">
+<h2 id="welcomeText">Welcome</h2>
+<p>Your saved words for regular learning. Search the
+<a href="dictionary.html">dictionary</a> and press “Save word” on any entry.</p>
+<div id="savedWords"><p>Loading your saved words...</p></div>
+<button id="logoutBtn" type="button">Log Out</button>
+</div>
+</div>
+</section>
+
+<script>
+const TOKEN_KEY = "rlc_public_token";
+const USER_KEY = "rlc_public_user";
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const msg = document.getElementById("accountMessage");
+
+async function postJson(url, body) {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.success === false) throw new Error(data.message || "Request failed.");
+  return data;
+}
+
+async function login(email, password) {
+  const data = await postJson("/api/v1/auth/login", { email, password });
+  localStorage.setItem(TOKEN_KEY, data.token);
+  localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+  showAccount();
+}
+
+document.getElementById("registerBtn").onclick = async () => {
+  try {
+    const email = document.getElementById("regEmail").value;
+    const password = document.getElementById("regPassword").value;
+    await postJson("/api/v1/auth/register", {
+      full_name: document.getElementById("regName").value,
+      email, password
+    });
+    await login(email, password);
+  } catch (e) { msg.textContent = e.message; }
+};
+
+document.getElementById("loginBtn").onclick = async () => {
+  try {
+    await login(
+      document.getElementById("loginEmail").value,
+      document.getElementById("loginPassword").value
+    );
+  } catch (e) { msg.textContent = e.message; }
+};
+
+document.getElementById("logoutBtn").onclick = () => {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+  location.reload();
+};
+
+async function loadSavedWords() {
+  const el = document.getElementById("savedWords");
+  try {
+    const res = await fetch("/api/v1/account/saved-words", {
+      headers: { "Authorization": "Bearer " + localStorage.getItem(TOKEN_KEY) }
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.success === false) throw new Error(data.message || "Failed to load saved words.");
+    if (!data.saved_words.length) {
+      el.innerHTML = "<p>No saved words yet. Search a word in the dictionary and save it.</p>";
+      return;
+    }
+    el.innerHTML = "";
+    data.saved_words.forEach((w) => {
+      const card = document.createElement("div");
+      card.className = "account-card";
+      card.innerHTML = `<strong>${esc(w.english_word)}</strong>
+        <span dir="rtl" lang="rhg">${esc(w.rohingya_hanifi_word || "")}</span>
+        <span>${esc(w.rohingya_latin_word || "")}</span>`;
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "Remove";
+      remove.onclick = async () => {
+        await fetch("/api/v1/account/saved-words/" + w.word_id, {
+          method: "DELETE",
+          headers: { "Authorization": "Bearer " + localStorage.getItem(TOKEN_KEY) }
+        });
+        loadSavedWords();
+      };
+      card.appendChild(remove);
+      el.appendChild(card);
+    });
+  } catch (e) { el.innerHTML = "<p>" + esc(e.message) + "</p>"; }
+}
+
+function showAccount() {
+  if (!localStorage.getItem(TOKEN_KEY)) return;
+  let user = {};
+  try { user = JSON.parse(localStorage.getItem(USER_KEY) || "{}"); } catch (e) {}
+  document.getElementById("authForms").style.display = "none";
+  document.getElementById("accountHome").style.display = "block";
+  document.getElementById("welcomeText").textContent =
+    "Welcome" + (user.full_name ? ", " + user.full_name : "");
+  loadSavedWords();
+}
+showAccount();
+</script>
+</body>
+</html>
