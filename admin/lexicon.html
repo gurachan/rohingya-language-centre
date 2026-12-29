@@ -38,6 +38,7 @@ meaning, and example in the Dictionary Editor.</p>
 <p>Safe to run again: rows already imported are skipped, and your
 approve/reject decisions are kept.</p>
 <button id="importBtn" type="button">Import lexicon into review queue</button>
+<button id="deletePendingBtn" type="button">Delete all pending words</button>
 <p id="importMessage" class="form-message" role="status"></p>
 <p id="counts"></p>
 </div>
@@ -171,6 +172,24 @@ document.getElementById("importBtn").onclick = async () => {
   } finally {
     btn.disabled = false;
     btn.textContent = "Import lexicon into review queue";
+  }
+};
+document.getElementById("deletePendingBtn").onclick = async () => {
+  if (!confirm("Delete ALL pending lexicon words from the review queue? Approved and rejected rows are kept. This cannot be undone.")) return;
+  const btn = document.getElementById("deletePendingBtn");
+  const m = document.getElementById("importMessage");
+  btn.disabled = true;
+  btn.textContent = "Deleting pending words... please wait";
+  try {
+    const data = await api("/lexicon/pending", { method: "DELETE" });
+    m.textContent = data.message;
+    page = 1;
+    loadRows();
+  } catch (e) {
+    m.textContent = e.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Delete all pending words";
   }
 };
 document.getElementById("searchBtn").onclick = () => { page = 1; loadRows(); };
