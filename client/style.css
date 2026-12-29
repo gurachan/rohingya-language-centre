@@ -33,13 +33,12 @@ body{
 }
 
 .logo{
-    /* Circular crop of the emblem only: the bottom banner and
-       "EST. 2026" in the square logo file are clipped out. */
-    width:160px;
-    height:auto;
+    width:140px;
+    height:140px;
     display:block;
-    margin:0 auto -24px;
-    clip-path:circle(43.9% at 49.2% 43.3%);
+    margin:auto;
+    border-radius:50%;
+    object-fit:cover;
     filter:drop-shadow(0 4px 10px rgba(0,0,0,0.35));
 }
 

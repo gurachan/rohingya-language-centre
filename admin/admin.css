@@ -578,12 +578,12 @@ table tr:hover {
    ========================================== */
 
 .login-logo {
-    /* Circular crop of the emblem only, without the bottom banner. */
-    width: 150px;
-    height: auto;
+    width: 130px;
+    height: 130px;
     display: block;
-    margin: 0 auto -6px;
-    clip-path: circle(43.9% at 49.2% 43.3%);
+    margin: 0 auto 16px;
+    border-radius: 50%;
+    object-fit: cover;
     filter: drop-shadow(0 4px 10px rgba(0,0,0,0.25));
 }
 
