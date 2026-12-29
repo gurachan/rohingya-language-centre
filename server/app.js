@@ -19,6 +19,9 @@ const dictionaryRoutes =
 const adminDictionaryRoutes =
     require("./admin/dictionary.routes");
 
+const adminRoutes =
+    require("./admin/admin.routes");
+
 const authRoutes =
     require("./auth/auth.routes");
 
@@ -90,6 +93,11 @@ app.use(
 );
 
 app.use(
+    "/api/v1/admin",
+    adminRoutes
+);
+
+app.use(
     "/api/auth",
     authRoutes
 );
@@ -102,6 +110,11 @@ app.use(
 app.use(
     "/api/admin/dictionary",
     adminDictionaryRoutes
+);
+
+app.use(
+    "/api/admin",
+    adminRoutes
 );
 
 

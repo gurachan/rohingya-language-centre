@@ -1,120 +1,68 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Developers / Staff | RLCMS</title><link rel="stylesheet" href="admin.css"></head>
+<title>Developers / Staff | RLCMS</title>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="stylesheet" href="admin.css"></head>
 <body><div class="admin-container">
 <aside class="sidebar">
+<h2>RLCMS</h2>
+<p>Rohingya Language Centre</p>
+<nav aria-label="RLCMS Navigation"><ul>
+<li><a href="dashboard.html">Dashboard</a></li>
+<li><a href="dictionary.html">Dictionary</a></li>
+<li><a href="users.html">Public Users</a></li>
+<li><a href="developers.html">Developers / Staff</a></li>
+<li><a href="activity.html">Activity / Audit</a></li>
+<li><a href="security.html">Security</a></li>
+<li><a href="settings.html">Settings</a></li>
+<li><a href="#" id="logoutButton">Logout</a></li>
+</ul></nav>
+</aside>
 
-        <h2>
-            RLCMS
-        </h2>
-
-        <p>
-            Rohingya Language Centre
-        </p>
-
-
-        <nav aria-label="RLCMS Navigation">
-
-            <ul>
-
-                <!-- Dashboard -->
-
-                <li class="active">
-
-                    <a href="dashboard.html">
-                        Dashboard
-                    </a>
-
-                </li>
-
-
-                <!-- Dictionary -->
-
-                <li>
-
-                    <a href="dictionary.html">
-                        Dictionary
-                    </a>
-
-                </li>
-
-
-                <!-- Public Users -->
-
-                <li>
-
-                    <a href="users.html">
-                        Public Users
-                    </a>
-
-                </li>
-
-
-                <!-- Developers / Staff -->
-
-                <li>
-
-                    <a href="developers.html">
-                        Developers / Staff
-                    </a>
-
-                </li>
-
-
-                <!-- Activity / Audit -->
-
-                <li>
-
-                    <a href="activity.html">
-                        Activity / Audit
-                    </a>
-
-                </li>
-
-
-                <!-- Security -->
-
-                <li>
-
-                    <a href="security.html">
-                        Security
-                    </a>
-
-                </li>
-
-
-                <!-- Settings -->
-
-                <li>
-
-                    <a href="settings.html">
-                        Settings
-                    </a>
-
-                </li>
-
-
-                <!-- Logout -->
-
-                <li>
-
-                    <a
-                        href="#"
-                        id="logoutButton"
-                    >
-                        Logout
-                    </a>
-
-                </li>
-
-            </ul>
-
-        </nav>
-
-    </aside>
-<main class="content"><h1>Developers / Staff</h1><p>Team roles from the Project Master Plan. Invite and role management will be added here; until then the owner manages access.</p>
-<section class="dashboard-section"><ul><li><b>Owner</b> — full control, publishes entries</li><li><b>Super Admin</b> — manages staff and settings</li><li><b>Dictionary Manager / Editor</b> — creates and edits entries</li><li><b>Translator</b> — drafts translations</li><li><b>Reviewer</b> — approves entries (never their own)</li><li><b>Audio / Image Editor</b> — pronunciation and media</li><li><b>Viewer</b> — read-only</li></ul></section>
+<main class="content">
+<h1>Developers / Staff</h1>
+<p>Team roles from the Project Master Plan. Add people and change roles on the
+<a href="users.html">Users</a> page.</p>
+<section class="dashboard-section"><ul>
+<li><b>Owner</b> — full control, publishes entries</li>
+<li><b>Super Admin</b> — manages staff and settings</li>
+<li><b>Dictionary Manager / Editor</b> — creates and edits entries</li>
+<li><b>Translator</b> — drafts translations</li>
+<li><b>Reviewer</b> — approves entries (never their own)</li>
+<li><b>Audio / Image Editor</b> — pronunciation and media</li>
+<li><b>Viewer</b> — read-only</li>
+</ul></section>
+<h2>Current Staff</h2>
+<div id="staffList"><p>Loading staff...</p></div>
 </main></div>
-<script>if(!localStorage.getItem("rlcms_token"))location.href="login.html";</script>
+<script>
+const token = localStorage.getItem("rlcms_token");
+if (!token) location.href = "login.html";
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(path, options = {}) {
+  const res = await fetch("/api/v1/admin" + path, {
+    ...options,
+    headers: { "Content-Type": "application/json",
+               "Authorization": "Bearer " + token, ...(options.headers || {}) }
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.success === false) throw new Error(data.message || "Request failed.");
+  return data;
+}
+
+
+(async () => {
+  const el = document.getElementById("staffList");
+  try {
+    const data = await api("/users");
+    el.innerHTML = data.users.map(u =>
+      `<div class="relationship-item"><span><strong>${esc(u.full_name)}</strong>
+       — ${esc(u.role.replace(/_/g," "))}</span><span>${esc(u.status)}</span></div>`).join("")
+      || "<p>No staff yet.</p>";
+  } catch (e) { el.innerHTML = "<p>" + esc(e.message) + "</p>"; }
+})();
+
+</script>
 <script src="admin.js"></script></body></html>

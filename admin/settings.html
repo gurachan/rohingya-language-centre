@@ -1,16 +1,73 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
+<html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RLCMS Settings</title>
-<link rel="stylesheet" href="admin.css">
-</head>
-<body>
-<main class="login-container">
+<title>Settings | RLCMS</title>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="stylesheet" href="admin.css"></head>
+<body><div class="admin-container">
+<aside class="sidebar">
+<h2>RLCMS</h2>
+<p>Rohingya Language Centre</p>
+<nav aria-label="RLCMS Navigation"><ul>
+<li><a href="dashboard.html">Dashboard</a></li>
+<li><a href="dictionary.html">Dictionary</a></li>
+<li><a href="users.html">Public Users</a></li>
+<li><a href="developers.html">Developers / Staff</a></li>
+<li><a href="activity.html">Activity / Audit</a></li>
+<li><a href="security.html">Security</a></li>
+<li><a href="settings.html">Settings</a></li>
+<li><a href="#" id="logoutButton">Logout</a></li>
+</ul></nav>
+</aside>
+
+<main class="content">
 <h1>Settings</h1>
-<p>This admin section is planned in the RLC Master Plan and is not built yet.</p>
-<p><a href="dashboard.html">Back to dashboard</a></p>
-</main>
-</body>
-</html>
+<p>Basic site settings. Only the Owner and Super Admin can change these.</p>
+<div class="editor-card">
+<label>Site name</label><input id="siteName" type="text">
+<label>Contact email</label><input id="contactEmail" type="text" placeholder="official.rohingyalanguagecenter@gmail.com">
+<label>Announcement</label><input id="announcement" type="text" placeholder="Optional announcement text">
+<button id="saveSettings" type="button">Save Settings</button>
+<p id="settingsMessage" class="form-message"></p>
+</div>
+</main></div>
+<script>
+const token = localStorage.getItem("rlcms_token");
+if (!token) location.href = "login.html";
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(path, options = {}) {
+  const res = await fetch("/api/v1/admin" + path, {
+    ...options,
+    headers: { "Content-Type": "application/json",
+               "Authorization": "Bearer " + token, ...(options.headers || {}) }
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.success === false) throw new Error(data.message || "Request failed.");
+  return data;
+}
+
+
+(async () => {
+  try {
+    const data = await api("/settings");
+    document.getElementById("siteName").value = data.settings.site_name || "";
+    document.getElementById("contactEmail").value = data.settings.contact_email || "";
+    document.getElementById("announcement").value = data.settings.announcement || "";
+  } catch (e) {
+    document.getElementById("settingsMessage").textContent = e.message;
+  }
+})();
+document.getElementById("saveSettings").onclick = async () => {
+  const msg = document.getElementById("settingsMessage");
+  try {
+    const r = await api("/settings", { method: "PUT", body: JSON.stringify({
+      site_name: document.getElementById("siteName").value,
+      contact_email: document.getElementById("contactEmail").value,
+      announcement: document.getElementById("announcement").value })});
+    msg.textContent = r.message;
+  } catch (e) { msg.textContent = e.message; }
+};
+
+</script>
+<script src="admin.js"></script></body></html>

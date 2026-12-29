@@ -1,120 +1,65 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Activity / Audit | RLCMS</title><link rel="stylesheet" href="admin.css"></head>
+<title>Activity / Audit | RLCMS</title>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="stylesheet" href="admin.css"></head>
 <body><div class="admin-container">
 <aside class="sidebar">
+<h2>RLCMS</h2>
+<p>Rohingya Language Centre</p>
+<nav aria-label="RLCMS Navigation"><ul>
+<li><a href="dashboard.html">Dashboard</a></li>
+<li><a href="dictionary.html">Dictionary</a></li>
+<li><a href="users.html">Public Users</a></li>
+<li><a href="developers.html">Developers / Staff</a></li>
+<li><a href="activity.html">Activity / Audit</a></li>
+<li><a href="security.html">Security</a></li>
+<li><a href="settings.html">Settings</a></li>
+<li><a href="#" id="logoutButton">Logout</a></li>
+</ul></nav>
+</aside>
 
-        <h2>
-            RLCMS
-        </h2>
-
-        <p>
-            Rohingya Language Centre
-        </p>
-
-
-        <nav aria-label="RLCMS Navigation">
-
-            <ul>
-
-                <!-- Dashboard -->
-
-                <li class="active">
-
-                    <a href="dashboard.html">
-                        Dashboard
-                    </a>
-
-                </li>
-
-
-                <!-- Dictionary -->
-
-                <li>
-
-                    <a href="dictionary.html">
-                        Dictionary
-                    </a>
-
-                </li>
-
-
-                <!-- Public Users -->
-
-                <li>
-
-                    <a href="users.html">
-                        Public Users
-                    </a>
-
-                </li>
-
-
-                <!-- Developers / Staff -->
-
-                <li>
-
-                    <a href="developers.html">
-                        Developers / Staff
-                    </a>
-
-                </li>
-
-
-                <!-- Activity / Audit -->
-
-                <li>
-
-                    <a href="activity.html">
-                        Activity / Audit
-                    </a>
-
-                </li>
-
-
-                <!-- Security -->
-
-                <li>
-
-                    <a href="security.html">
-                        Security
-                    </a>
-
-                </li>
-
-
-                <!-- Settings -->
-
-                <li>
-
-                    <a href="settings.html">
-                        Settings
-                    </a>
-
-                </li>
-
-
-                <!-- Logout -->
-
-                <li>
-
-                    <a
-                        href="#"
-                        id="logoutButton"
-                    >
-                        Logout
-                    </a>
-
-                </li>
-
-            </ul>
-
-        </nav>
-
-    </aside>
-<main class="content"><h1>Activity / Audit</h1><p>Audit trail of admin actions (entry created, reviewed, approved, published) will appear here per the master plan editorial workflow: draft → in review → approved → published.</p>
-<section class="dashboard-section"><p>No activity recorded yet.</p></section>
+<main class="content">
+<h1>Activity / Audit</h1>
+<p>Recent changes across the whole dictionary: word edits, meanings,
+relationships, images, and audio. Each word also has its own History tab.</p>
+<div id="activityList"><p>Loading activity...</p></div>
 </main></div>
-<script>if(!localStorage.getItem("rlcms_token"))location.href="login.html";</script>
+<script>
+const token = localStorage.getItem("rlcms_token");
+if (!token) location.href = "login.html";
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(path, options = {}) {
+  const res = await fetch("/api/v1/admin" + path, {
+    ...options,
+    headers: { "Content-Type": "application/json",
+               "Authorization": "Bearer " + token, ...(options.headers || {}) }
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.success === false) throw new Error(data.message || "Request failed.");
+  return data;
+}
+
+
+(async () => {
+  const el = document.getElementById("activityList");
+  try {
+    const data = await api("/activity");
+    if (!data.activity.length) {
+      el.innerHTML = "<p>No activity yet. Changes from now will appear here.</p>";
+      return;
+    }
+    el.innerHTML = data.activity.map(a => `<div class="history-item">
+      <strong>${esc(a.action.replace(/_/g," "))}</strong>
+      <span>${a.created_at ? new Date(a.created_at).toLocaleString() : ""}
+      ${a.user_name ? " — " + esc(a.user_name) : ""}
+      ${a.english_word ? " — word: " + esc(a.english_word) : ""}</span>
+      ${a.details ? `<p>${esc(a.details)}</p>` : ""}
+    </div>`).join("");
+  } catch (e) { el.innerHTML = "<p>" + esc(e.message) + "</p>"; }
+})();
+
+</script>
 <script src="admin.js"></script></body></html>
