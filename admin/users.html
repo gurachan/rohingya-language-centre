@@ -105,7 +105,17 @@ async function loadUsers() {
             alert(r.message);
           } catch (e) { alert(e.message); }
         };
-        card.append(save, reset);
+        const remove = document.createElement("button");
+        remove.type = "button"; remove.textContent = "Remove staff";
+        remove.onclick = async () => {
+          if (!confirm("Remove " + u.full_name + " from the team? They will no longer be able to sign in to the admin panel. This cannot be undone.")) return;
+          try {
+            const r = await api("/users/" + u.id, { method: "DELETE" });
+            document.getElementById("usersMessage").textContent = r.message;
+            loadUsers();
+          } catch (e) { alert(e.message); }
+        };
+        card.append(save, reset, remove);
       }
       el.appendChild(card);
     });
