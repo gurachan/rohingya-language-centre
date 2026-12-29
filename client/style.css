@@ -33,16 +33,14 @@ body{
 }
 
 .logo{
-    width:140px;
-    height:140px;
+    /* Circular crop of the emblem only: the bottom banner and
+       "EST. 2026" in the square logo file are clipped out. */
+    width:160px;
+    height:auto;
     display:block;
-    margin:auto;
-    border-radius:50%;
-    object-fit:cover;
-    object-position:center;
-    background:#ffffff;
-    border:3px solid #D4AF37;
-    box-shadow:0 4px 14px rgba(0,0,0,0.25);
+    margin:0 auto -24px;
+    clip-path:circle(43.9% at 49.2% 43.3%);
+    filter:drop-shadow(0 4px 10px rgba(0,0,0,0.35));
 }
 
 .logo-area h1{
