@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const controller = require("./admin.controller");
+const lexicon = require("./lexicon.controller");
 const { authenticate, authorize, requireStaff } = require("../auth/auth.middleware");
 
 router.use(authenticate);
@@ -25,5 +26,18 @@ router.get("/settings", managers, controller.getSettings);
 router.put("/settings", managers, controller.updateSettings);
 
 router.post("/security/change-password", controller.changeOwnPassword);
+
+const lexiconEditors = authorize(
+    "owner", "super_admin", "dictionary_manager",
+    "dictionary_editor", "translator", "reviewer"
+);
+router.post(
+    "/lexicon/import",
+    authorize("owner", "super_admin", "dictionary_manager"),
+    lexicon.importSource
+);
+router.get("/lexicon", lexiconEditors, lexicon.listImports);
+router.post("/lexicon/:id/approve", lexiconEditors, lexicon.approveImport);
+router.post("/lexicon/:id/reject", lexiconEditors, lexicon.rejectImport);
 
 module.exports = router;

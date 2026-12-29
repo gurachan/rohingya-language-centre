@@ -56,6 +56,7 @@ function initializeAdminNavigation() {
         "Dictionary": "dictionary.html",
         "Users": "users.html",
         "Team Users": "users.html",
+        "Lexicon Import": "lexicon.html",
         "Public Users": "users.html",
         "Settings": "settings.html",
         "History": "history.html",
