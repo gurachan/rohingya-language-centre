@@ -95,3 +95,23 @@ test("admin dashboard has a professional layout", async () => {
     assert.match(css, /\.dashboard-action\s*\{/);
     assert.match(css, /\.recent-word-item\s*\{/);
 });
+
+test("dictionary editor has a professional layout", async () => {
+    const res = await fetch(base + "/admin/dictionary.html");
+    assert.strictEqual(res.status, 200);
+    const page = await res.text();
+    assert.match(page, /class="sidebar-brand"/);
+    assert.match(page, /class="editor-hero"/);
+    assert.match(page, /class="new-word-button"/);
+    assert.match(page, /id="dictionaryWordCount"/);
+    assert.match(page, /One word can have more than one part of speech/);
+    assert.match(page, /value="noun"/);
+    assert.match(page, /value="verb"/);
+    assert.match(page, /value="adjective"/);
+    assert.doesNotMatch(page, /Lexicon Import/);
+
+    const css = await (await fetch(base + "/admin/admin.css")).text();
+    assert.match(css, /\.new-word-button\s*\{/);
+    assert.match(css, /\.dictionary-word-item\s*\{/);
+    assert.match(css, /\.part-of-speech-pill\s*\{/);
+});
