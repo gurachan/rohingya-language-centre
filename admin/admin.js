@@ -435,7 +435,8 @@ async function handleLogin(event) {
                     body:
                         JSON.stringify({
                             email,
-                            password
+                            password,
+                            totp_code: (document.getElementById("totpCode") || {}).value || undefined
                         })
                 }
             );
@@ -447,7 +448,12 @@ async function handleLogin(event) {
             !response.ok ||
             !result.success
         ) {
-
+            if (result.code === "totp_required" || result.code === "totp_invalid") {
+                const f = document.getElementById("totpField");
+                if (f) f.style.display = "block";
+                const c = document.getElementById("totpCode");
+                if (c) c.focus();
+            }
             throw new Error(
                 result.message ||
                 "Login failed."

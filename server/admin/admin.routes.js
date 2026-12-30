@@ -26,5 +26,9 @@ router.get("/export", managers, controller.exportDictionary);
 router.put("/settings", managers, controller.updateSettings);
 
 router.post("/security/change-password", controller.changeOwnPassword);
+router.get("/security/2fa", controller.twoFactorStatus);
+router.post("/security/2fa/setup", controller.twoFactorSetup);
+router.post("/security/2fa/enable", controller.twoFactorEnable);
+router.post("/security/2fa/disable", controller.twoFactorDisable);
 
 module.exports = router;

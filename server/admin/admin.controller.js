@@ -325,7 +325,64 @@ async function exportDictionary(req, res) {
     }
 }
 
+
+const { generateSecret, verifyTotp, ensureTotpColumns } = require("../auth/totp");
+
+async function twoFactorStatus(req, res) {
+    try {
+        await ensureTotpColumns();
+        const [rows] = await db.query("SELECT totp_enabled FROM users WHERE id = ? LIMIT 1", [req.user.id]);
+        return res.json({ success: true, enabled: Boolean(rows.length && rows[0].totp_enabled) });
+    } catch (e) { return res.status(500).json({ success: false, message: "Failed to load two-factor status." }); }
+}
+
+async function twoFactorSetup(req, res) {
+    try {
+        await ensureTotpColumns();
+        const [rows] = await db.query("SELECT email, totp_enabled FROM users WHERE id = ? LIMIT 1", [req.user.id]);
+        if (rows.length && rows[0].totp_enabled) {
+            return res.status(409).json({ success: false, message: "Two-factor is already enabled. Disable it first to set up again." });
+        }
+        const secret = generateSecret();
+        await db.query("UPDATE users SET totp_secret = ?, totp_enabled = 0 WHERE id = ?", [secret, req.user.id]);
+        const label = encodeURIComponent(`Rohingya Language Centre:${rows[0].email}`);
+        return res.json({ success: true, secret,
+            otpauth_url: `otpauth://totp/${label}?secret=${secret}&issuer=${encodeURIComponent("Rohingya Language Centre")}&digits=6&period=30`,
+            message: "Add this secret to your authenticator app, then enter a code to enable." });
+    } catch (e) { return res.status(500).json({ success: false, message: "Failed to start two-factor setup." }); }
+}
+
+async function twoFactorEnable(req, res) {
+    try {
+        await ensureTotpColumns();
+        const [rows] = await db.query("SELECT totp_secret FROM users WHERE id = ? LIMIT 1", [req.user.id]);
+        if (!rows.length || !rows[0].totp_secret) {
+            return res.status(400).json({ success: false, message: "Start setup first to get a secret." });
+        }
+        if (!verifyTotp(rows[0].totp_secret, (req.body || {}).code)) {
+            return res.status(401).json({ success: false, message: "That code is not correct. Check your authenticator app and try again." });
+        }
+        await db.query("UPDATE users SET totp_enabled = 1 WHERE id = ?", [req.user.id]);
+        return res.json({ success: true, enabled: true, message: "Two-factor authentication is now enabled." });
+    } catch (e) { return res.status(500).json({ success: false, message: "Failed to enable two-factor." }); }
+}
+
+async function twoFactorDisable(req, res) {
+    const password = (req.body || {}).password;
+    if (!password) return res.status(400).json({ success: false, message: "Enter your password to disable two-factor." });
+    try {
+        await ensureTotpColumns();
+        const [rows] = await db.query("SELECT password_hash FROM users WHERE id = ? LIMIT 1", [req.user.id]);
+        if (!rows.length || !(await bcrypt.compare(password, rows[0].password_hash))) {
+            return res.status(401).json({ success: false, message: "Password is incorrect. Two-factor was not changed." });
+        }
+        await db.query("UPDATE users SET totp_enabled = 0, totp_secret = NULL WHERE id = ?", [req.user.id]);
+        return res.json({ success: true, enabled: false, message: "Two-factor authentication disabled." });
+    } catch (e) { return res.status(500).json({ success: false, message: "Failed to disable two-factor." }); }
+}
+
 module.exports = {
     listUsers, createUser, updateUser, resetUserPassword, removeUser, transferOwnership,
-    listActivity, getSettings, updateSettings, changeOwnPassword, exportDictionary
+    listActivity, getSettings, updateSettings, changeOwnPassword, exportDictionary,
+    twoFactorStatus, twoFactorSetup, twoFactorEnable, twoFactorDisable
 };

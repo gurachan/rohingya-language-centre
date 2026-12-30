@@ -246,3 +246,15 @@ test("review workflow enforces different publisher with owner override", () => {
     assert.match(r, /transition/);
     assert.match(fs.readFileSync("admin/dictionary.html","utf8"), /submitReview/);
 });
+
+test("staff TOTP two-factor works and gates login", () => {
+    const { totpCode, verifyTotp } = require("../server/auth/totp");
+    // RFC 6238 test secret "12345678901234567890" at T=59s -> 287082
+    assert.equal(totpCode("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", 59000), "287082");
+    assert.equal(verifyTotp("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", "287082", 59000), true);
+    assert.equal(verifyTotp("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", "000000", 59000), false);
+    const fs = require("fs");
+    assert.match(fs.readFileSync("server/auth/auth.controller.js","utf8"), /totp_required/);
+    assert.match(fs.readFileSync("admin/security.html","utf8"), /twoFactorSetup/);
+    assert.match(fs.readFileSync("admin/login.html","utf8"), /totpCode/);
+});
