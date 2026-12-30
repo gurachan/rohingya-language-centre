@@ -848,6 +848,31 @@ async function transitionWord(req, res) {
     }
 }
 
+
+async function deleteMeaning(req, res) {
+    const wordId = Number(req.params.wordId);
+    const meaningId = Number(req.params.meaningId);
+    if (!wordId || !meaningId) {
+        return res.status(400).json({ success:false, message:"Valid word and meaning IDs are required." });
+    }
+    try {
+        const [rows] = await db.query(
+            "SELECT id, part_of_speech, english_definition FROM dictionary_meanings WHERE id = ? AND word_id = ? LIMIT 1",
+            [meaningId, wordId]);
+        if (!rows.length) return res.status(404).json({ success:false, message:"Meaning not found for this word." });
+        try { await db.query("DELETE FROM examples WHERE meaning_id = ?", [meaningId]); } catch (e) {}
+        try { await db.query("UPDATE audio SET meaning_id = NULL WHERE meaning_id = ?", [meaningId]); } catch (e) {}
+        await db.query("DELETE FROM dictionary_meanings WHERE id = ? AND word_id = ?", [meaningId, wordId]);
+        try { await ensureWorkflowColumns(); await db.query("UPDATE dictionary_words SET last_edited_by = ? WHERE id = ?", [req.user.id, wordId]); } catch (e) {}
+        await recordHistory(wordId, req.user, "meaning_deleted",
+            `Meaning deleted (${rows[0].part_of_speech}): ${rows[0].english_definition}`);
+        return res.json({ success:true, message:"Meaning deleted." });
+    } catch (error) {
+        console.error("DELETE MEANING ERROR:", error);
+        return res.status(500).json({ success:false, message:"Failed to delete meaning." });
+    }
+}
+
 module.exports = {
     updateMeaning,
     getAllWords,
@@ -859,5 +884,6 @@ module.exports = {
     searchDictionary,
     bulkCreateDrafts,
     transitionWord,
-    ensureWorkflowColumns
+    ensureWorkflowColumns,
+    deleteMeaning
 };

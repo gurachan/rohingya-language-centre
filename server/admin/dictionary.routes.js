@@ -119,6 +119,12 @@ router.post(
 );
 
 
+router.delete(
+    "/:wordId/meanings/:meaningId",
+    authorize("owner","super_admin","dictionary_manager","dictionary_editor"),
+    dictionaryController.deleteMeaning
+);
+
 router.put(
     "/:wordId/meanings/:meaningId",
     authorize("owner","super_admin","dictionary_manager","dictionary_editor","translator"),

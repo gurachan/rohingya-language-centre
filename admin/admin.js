@@ -2440,6 +2440,24 @@ function renderMeanings(
                 document.getElementById("englishDefinition").focus();
             });
             item.appendChild(editBtn);
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "meaning-delete-button";
+            delBtn.textContent = "Delete this meaning";
+            delBtn.addEventListener("click", async () => {
+                if (delBtn.dataset.armed !== "1") {
+                    delBtn.dataset.armed = "1";
+                    delBtn.textContent = "Click again to confirm delete";
+                    setTimeout(() => { delBtn.dataset.armed = ""; delBtn.textContent = "Delete this meaning"; }, 4000);
+                    return;
+                }
+                try {
+                    await apiRequest(`${DICTIONARY_API}/${currentWordId}/meanings/${meaning.id}`, { method: "DELETE" });
+                    if (typeof loadMeanings === "function") loadMeanings(currentWordId);
+                    else item.remove();
+                } catch (e) { alert(e.message); }
+            });
+            item.appendChild(delBtn);
             list.appendChild(
                 item
             );

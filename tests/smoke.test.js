@@ -258,3 +258,13 @@ test("staff TOTP two-factor works and gates login", () => {
     assert.match(fs.readFileSync("admin/security.html","utf8"), /twoFactorSetup/);
     assert.match(fs.readFileSync("admin/login.html","utf8"), /totpCode/);
 });
+
+test("public site settings and meaning delete are wired", () => {
+    const fs = require("fs");
+    assert.match(fs.readFileSync("server/routes/dictionary.routes.js","utf8"), /site-settings/);
+    assert.match(fs.readFileSync("client/script.js","utf8"), /announcement-banner/);
+    assert.match(fs.readFileSync("client/contact.html","utf8"), /data-contact-email/);
+    assert.match(fs.readFileSync("server/admin/dictionary.controller.js","utf8"), /deleteMeaning/);
+    assert.match(fs.readFileSync("server/admin/dictionary.routes.js","utf8"), /router\.delete\(\s*"\/:wordId\/meanings\/:meaningId"/);
+    assert.match(fs.readFileSync("admin/admin.js","utf8"), /Click again to confirm delete/);
+});
