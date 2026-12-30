@@ -1,4 +1,6 @@
 const bcrypt = require("bcrypt");
+const db = require("../config/database");
+const { verifyTotp, ensureTotpColumns } = require("./totp");
 const jwt = require("jsonwebtoken");
 
 const {
@@ -95,6 +97,26 @@ async function login(req, res) {
                 success: false,
                 message: "Invalid email or password."
             });
+        }
+
+        // Staff two-factor authentication, when enabled for this account.
+        if (user.role !== "viewer") {
+            try {
+                await ensureTotpColumns();
+                const [rows] = await db.query(
+                    "SELECT totp_secret, totp_enabled FROM users WHERE id = ? LIMIT 1", [user.id]);
+                if (rows.length && rows[0].totp_enabled) {
+                    const code = (req.body || {}).totp_code;
+                    if (!code) {
+                        return res.status(401).json({ success: false, code: "totp_required",
+                            message: "Enter the 6-digit code from your authenticator app." });
+                    }
+                    if (!verifyTotp(rows[0].totp_secret, code)) {
+                        return res.status(401).json({ success: false, code: "totp_invalid",
+                            message: "That authenticator code is not correct. Try again." });
+                    }
+                }
+            } catch (e) { console.error("TOTP LOGIN CHECK ERROR:", e.message); }
         }
 
         if (!process.env.JWT_SECRET) {
