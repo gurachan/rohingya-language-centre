@@ -27,7 +27,7 @@ relationships, images, and audio. Each word also has its own History tab.</p>
 <div id="activityList"><p>Loading activity...</p></div>
 </main></div>
 <script>
-const token = localStorage.getItem("rlcms_token");
+const token = (localStorage.getItem("rlcms_token") || sessionStorage.getItem("rlcms_token"));
 if (!token) location.href = "login.html";
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
   ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

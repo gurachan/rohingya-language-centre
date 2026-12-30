@@ -44,7 +44,7 @@
 </section>
 </main></div>
 <script>
-const token = localStorage.getItem("rlcms_token");
+const token = (localStorage.getItem("rlcms_token") || sessionStorage.getItem("rlcms_token"));
 if (!token) location.href = "login.html";
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
   ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -61,7 +61,7 @@ async function api(path, options = {}) {
 
 
 try {
-  const user = JSON.parse(localStorage.getItem("rlcms_user") || "{}");
+  const user = JSON.parse((localStorage.getItem("rlcms_user") || sessionStorage.getItem("rlcms_user")) || "{}");
   document.getElementById("accountInfo").textContent =
     (user.full_name || "Admin") + (user.email ? " — " + user.email : "") +
     (user.role ? " (" + user.role.replace(/_/g," ") + ")" : "");

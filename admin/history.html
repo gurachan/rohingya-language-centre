@@ -116,5 +116,5 @@
 <main class="content"><h1>History</h1><p>Revision history of dictionary entries will appear here. Published entries are never silently changed; edits create revisions.</p>
 <section class="dashboard-section"><p>No revisions yet.</p></section>
 </main></div>
-<script>if(!localStorage.getItem("rlcms_token"))location.href="login.html";</script>
+<script>if(!(localStorage.getItem("rlcms_token") || sessionStorage.getItem("rlcms_token")))location.href="login.html";</script>
 <script src="admin.js"></script></body></html>
