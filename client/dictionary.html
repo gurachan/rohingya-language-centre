@@ -97,7 +97,8 @@
 </div>
 
         <div class="browse-box">
-            <h3>Browse published words A–Z</h3>
+            <h3 id="browseTitle">Browse published words A–Z</h3>
+            <div class="browse-toggle"><button type="button" id="browseEnglish" class="active">English A–Z</button><button type="button" id="browseRohingya" lang="rhg">Rohingya 𐴀–𐴛</button></div>
             <div id="browseLetters" class="browse-letters" aria-label="Browse by letter"></div>
             <div id="browseResults" class="browse-results" aria-live="polite"></div>
         </div>
@@ -136,6 +137,7 @@
 
 </footer>
 
+<script src="hanifi-keyboard.js"></script>
 <script src="script.js"></script>
 
 </body>

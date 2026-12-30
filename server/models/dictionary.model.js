@@ -109,15 +109,22 @@ async function browseWords(letter, limit = 100, offset = 0) {
                     AS part_of_speech
          FROM dictionary_words w
          WHERE w.status = 'published'
-           AND LOWER(w.english_word) LIKE LOWER(?)
+           AND (LOWER(w.english_word) LIKE LOWER(?)
+                OR w.rohingya_hanifi_word LIKE ?
+                OR EXISTS (SELECT 1 FROM dictionary_meanings m
+                           WHERE m.word_id = w.id AND m.hanifi_meaning LIKE ?))
          ORDER BY w.english_word ASC
          LIMIT ? OFFSET ?`,
-        [like, limit, offset]
+        [like, like, like, limit, offset]
     );
     const [countRows] = await db.query(
-        `SELECT COUNT(*) AS total FROM dictionary_words
-         WHERE status = 'published' AND LOWER(english_word) LIKE LOWER(?)`,
-        [like]
+        `SELECT COUNT(*) AS total FROM dictionary_words w
+         WHERE w.status = 'published'
+           AND (LOWER(w.english_word) LIKE LOWER(?)
+                OR w.rohingya_hanifi_word LIKE ?
+                OR EXISTS (SELECT 1 FROM dictionary_meanings m
+                           WHERE m.word_id = w.id AND m.hanifi_meaning LIKE ?))`,
+        [like, like, like]
     );
     return { rows, total: Number(countRows[0].total) || 0 };
 }

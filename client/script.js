@@ -723,14 +723,26 @@ async function browseLetter(letter, button) {
 document.addEventListener("DOMContentLoaded", () => {
     const letters = document.getElementById("browseLetters");
     if (letters) {
-        letters.innerHTML = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(letter =>
-            `<button type="button" data-letter="${letter.toLowerCase()}">${letter}</button>`
-        ).join("");
-        letters.querySelectorAll("[data-letter]").forEach(button => {
-            button.addEventListener("click", () => {
-                browseLetter(button.dataset.letter, button);
+        const renderBrowse = (mode) => {
+            const title = document.getElementById("browseTitle");
+            if (title) title.textContent = mode === "rohingya" ? "Browse published words 𐴀–𐴛" : "Browse published words A–Z";
+            document.getElementById("browseEnglish")?.classList.toggle("active", mode === "english");
+            document.getElementById("browseRohingya")?.classList.toggle("active", mode === "rohingya");
+            letters.dir = mode === "rohingya" ? "rtl" : "ltr";
+            const chars = mode === "rohingya"
+                ? Array.from({length: 28}, (_, i) => String.fromCodePoint(0x10D00 + i))
+                : "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+            letters.innerHTML = chars.map(letter =>
+                `<button type="button" data-letter="${escapeHTML(letter.toLowerCase())}" ${mode === "rohingya" ? 'lang="rhg"' : ""}>${escapeHTML(letter)}</button>`
+            ).join("");
+            letters.querySelectorAll("[data-letter]").forEach(button => {
+                button.addEventListener("click", () => browseLetter(button.dataset.letter, button));
             });
-        });
+            document.getElementById("browseResults").innerHTML = "";
+        };
+        document.getElementById("browseEnglish")?.addEventListener("click", () => renderBrowse("english"));
+        document.getElementById("browseRohingya")?.addEventListener("click", () => renderBrowse("rohingya"));
+        renderBrowse("english");
     }
 
     const query = new URLSearchParams(window.location.search).get("q");

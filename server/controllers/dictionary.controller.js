@@ -95,10 +95,10 @@ async function wordOfTheDay(req, res) {
 async function browse(req, res) {
     try {
         const letter = String(req.params.letter || "").trim().toLowerCase();
-        if (!/^[a-z]$/.test(letter)) {
+        if (!(/^[a-z]$/.test(letter) || /^[\u{10D00}-\u{10D1B}]$/u.test(letter))) {
             return res.status(400).json({
                 success: false,
-                message: "Browse letter must be one letter from A to Z."
+                message: "Browse letter must be A to Z or a Rohingya Hanifi letter."
             });
         }
         const limit = Math.min(
