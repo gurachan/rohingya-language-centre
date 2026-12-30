@@ -2409,6 +2409,8 @@ function renderMeanings(
                     </p>
                     <p class="meaning-hanifi" lang="rhg" dir="rtl">${escapeHtml(meaning.hanifi_meaning || "")}</p>
                     <p><strong>Rohingya Latin:</strong> ${escapeHtml(meaning.latin_meaning || "")}</p>
+                    ${meaning.english_example ? `<p><strong>English example:</strong> ${escapeHtml(meaning.english_example)}</p>` : ""}
+                    ${meaning.hanifi_example ? `<p lang="rhg" dir="rtl"><strong>Hanifi example:</strong> ${escapeHtml(meaning.hanifi_example)}</p>` : ""}
                 `;
 
             const editBtn = document.createElement("button");
@@ -2422,6 +2424,10 @@ function renderMeanings(
                 document.getElementById("englishDefinition").value = meaning.english_definition || "";
                 document.getElementById("hanifiMeaning").value = meaning.hanifi_meaning || "";
                 document.getElementById("latinMeaning").value = meaning.latin_meaning || "";
+                const enEx = document.getElementById("englishExample");
+                if (enEx) enEx.value = meaning.english_example || "";
+                const haEx = document.getElementById("hanifiExample");
+                if (haEx) haEx.value = meaning.hanifi_example || "";
                 document.getElementById("saveMeaning").textContent = "Update Meaning";
                 document.getElementById("englishDefinition").focus();
             });
@@ -2481,6 +2487,10 @@ function clearMeaningForm() {
     if (hanifiMeaning) hanifiMeaning.value = "";
     const latinMeaning = document.getElementById("latinMeaning");
     if (latinMeaning) latinMeaning.value = "";
+    const englishExample = document.getElementById("englishExample");
+    if (englishExample) englishExample.value = "";
+    const hanifiExample = document.getElementById("hanifiExample");
+    if (hanifiExample) hanifiExample.value = "";
 
 
 }

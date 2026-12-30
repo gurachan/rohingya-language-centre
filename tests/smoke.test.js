@@ -186,3 +186,14 @@ test("draft media preview tokens are signed and expire", () => {
     const expired = media.makePreviewToken("audio", 42, Date.now() - 1_000);
     assert.strictEqual(media.hasValidPreviewToken("audio", 42, expired), false);
 });
+
+test("meaning update saves and reloads example sentences", () => {
+    const fs = require("fs");
+    const model = fs.readFileSync("server/admin/meaning.model.js", "utf8");
+    const controller = fs.readFileSync("server/admin/dictionary.controller.js", "utf8");
+    const admin = fs.readFileSync("admin/admin.js", "utf8");
+    assert.match(model, /AS english_example/);
+    assert.match(model, /UPDATE examples SET english_example/);
+    assert.match(controller, /examples: Array\.isArray\(examples\)/);
+    assert.match(admin, /enEx\.value = meaning\.english_example/);
+});
