@@ -3156,3 +3156,61 @@ document.addEventListener("DOMContentLoaded", () => {
     const btn = document.getElementById("bulkImportButton");
     if (btn) btn.addEventListener("click", bulkImportDrafts);
 });
+
+// ============================================================
+// BULK UPLOAD ENGLISH AUDIO (word-kind-uk/us.mp3)
+// ============================================================
+async function bulkUploadAudio() {
+    const input = document.getElementById("bulkAudioFiles");
+    const message = document.getElementById("bulkAudioMessage");
+    if (!input || !input.files.length) { if (message) message.textContent = "Choose MP3 files first."; return; }
+    try {
+        if (message) message.textContent = "Loading words…";
+        const wordsResult = await apiRequest(`${DICTIONARY_API}/words`, { method: "GET" });
+        const allWords = wordsResult.result.words || wordsResult.result.data || [];
+        const bySlug = new Map(allWords.map(w => [String(w.english_word).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""), w]));
+        const meaningCache = new Map(), mediaCache = new Map();
+        let uploaded = 0, skipped = 0, failed = 0;
+        for (const file of input.files) {
+            const m = file.name.toLowerCase().match(/^(.+)-(word|definition|example)-(uk|us)\.mp3$/);
+            if (!m) { failed++; continue; }
+            const [, slug, kind, voice] = m;
+            const word = bySlug.get(slug);
+            if (!word) { failed++; continue; }
+            try {
+                if (!mediaCache.has(word.id)) {
+                    const r = await apiRequest(`${DICTIONARY_API}/${word.id}/media`, { method: "GET" });
+                    mediaCache.set(word.id, r.result.audio || []);
+                }
+                const language = voice === "uk" ? "english_uk" : "english_us";
+                if (mediaCache.get(word.id).some(a => a.audio_type === kind && a.language === language)) { skipped++; continue; }
+                let meaningId = null;
+                if (kind !== "word") {
+                    if (!meaningCache.has(word.id)) {
+                        const r = await apiRequest(`${DICTIONARY_API}/${word.id}/meanings`, { method: "GET" });
+                        const meanings = r.result.meanings || r.result.data || [];
+                        meaningCache.set(word.id, meanings.length ? meanings[0].id : null);
+                    }
+                    meaningId = meaningCache.get(word.id);
+                    if (!meaningId) { failed++; continue; }
+                }
+                const payload = { kind: "audio", data_url: await fileToDataUrl(file), file_name: file.name,
+                    language, audio_type: kind, meaning_id: meaningId,
+                    speaker: voice === "uk" ? "Kokoro AI Emma" : "Kokoro AI Heart", consent: true };
+                const { response, result } = await apiRequest(`${DICTIONARY_API}/${word.id}/media`,
+                    { method: "POST", body: JSON.stringify(payload) });
+                if (!response.ok || !result.success) throw new Error(result.message || "Upload failed");
+                mediaCache.get(word.id).push({ audio_type: kind, language });
+                uploaded++;
+            } catch (e) { failed++; }
+            if (message) message.textContent = `Uploading… uploaded ${uploaded}, skipped ${skipped}, failed ${failed}`;
+        }
+        if (message) message.textContent = `Done. Uploaded ${uploaded} audio clips, skipped ${skipped} existing, failed ${failed}.`;
+    } catch (error) {
+        if (message) message.textContent = error.message || "Bulk audio upload failed.";
+    }
+}
+document.addEventListener("DOMContentLoaded", () => {
+    const btn = document.getElementById("bulkAudioButton");
+    if (btn) btn.addEventListener("click", bulkUploadAudio);
+});
