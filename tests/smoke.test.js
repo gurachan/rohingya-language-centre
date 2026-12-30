@@ -155,3 +155,5 @@ test("definition and example audio are supported without Rohingya definition fie
     assert.doesNotMatch(client, /Definition audio:/); assert.doesNotMatch(client, /Example audio:/);
     assert.match(client, /Play Rohingya/); assert.match(client, /Rohingya meaning:/); assert.doesNotMatch(client, /Rohingya meaning \(Latin\)/);
 });
+
+test("recorded audio data URL with codec parameter is accepted", () => { const media = require("fs").readFileSync("server/admin/media.controller.js", "utf8"); assert.match(media, /\(\?:;\[\^,\]\*\)\?;base64/); });
