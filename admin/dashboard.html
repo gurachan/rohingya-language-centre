@@ -2,290 +2,161 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <title>
-        RLCMS Dashboard | Rohingya Language Centre
-    </title>
-
-    <link
-        rel="stylesheet"
-        href="admin.css"
-    >
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RLCMS Dashboard | Rohingya Language Centre</title>
+    <link rel="stylesheet" href="admin.css">
+    <link rel="icon" type="image/svg+xml" href="/logo.svg">
 </head>
 
-
-<body>
+<body class="admin-page dashboard-page">
 
 <div class="admin-container">
 
-
-    <!-- ==========================================
-         RLCMS SIDEBAR
-         ========================================== -->
-
     <aside class="sidebar">
-
-        <h2>
-            RLCMS
-        </h2>
-
-        <p>
-            Rohingya Language Centre
-        </p>
-
+        <div class="sidebar-brand">
+            <img src="/logo.svg" class="sidebar-logo" alt="Rohingya Language Centre logo">
+            <div>
+                <h2>RLCMS</h2>
+                <p>Rohingya Language Centre</p>
+            </div>
+        </div>
 
         <nav aria-label="RLCMS Navigation">
-
             <ul>
-
-                <!-- Dashboard -->
-
-                <li class="active">
-
-                    <a href="dashboard.html">
-                        Dashboard
-                    </a>
-
-                </li>
-
-
-                <!-- Dictionary -->
-
-                <li>
-
-                    <a href="dictionary.html">
-                        Dictionary
-                    </a>
-
-                </li>
-
-
-                <!-- Team Users -->
-
-                <li>
-
-                    <a href="users.html">
-                        Team Users
-                    </a>
-
-                </li>
-
-
-                <!-- Developers / Staff -->
-
-                <li>
-
-                    <a href="developers.html">
-                        Developers / Staff
-                    </a>
-
-                </li>
-
-
-                <!-- Activity / Audit -->
-
-                <li>
-
-                    <a href="activity.html">
-                        Activity / Audit
-                    </a>
-
-                </li>
-
-
-                <!-- Security -->
-
-                <li>
-
-                    <a href="security.html">
-                        Security
-                    </a>
-
-                </li>
-
-
-                <!-- Settings -->
-
-                <li>
-
-                    <a href="settings.html">
-                        Settings
-                    </a>
-
-                </li>
-
-
-                <!-- Logout -->
-
-                <li>
-
-                    <a
-                        href="#"
-                        id="logoutButton"
-                    >
-                        Logout
-                    </a>
-
-                </li>
-
+                <li class="active"><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="dictionary.html">Dictionary</a></li>
+                <li><a href="users.html">Team Users</a></li>
+                <li><a href="developers.html">Developers / Staff</a></li>
+                <li><a href="activity.html">Activity / Audit</a></li>
+                <li><a href="security.html">Security</a></li>
+                <li><a href="settings.html">Settings</a></li>
+                <li class="sidebar-logout"><a href="#" id="logoutButton">Logout</a></li>
             </ul>
-
         </nav>
 
+        <div class="sidebar-note">
+            <strong>Team workspace</strong>
+            <span>Check, translate, review, then publish.</span>
+        </div>
     </aside>
 
+    <main class="content dashboard-content">
 
-    <!-- ==========================================
-         MAIN CONTENT
-         ========================================== -->
-
-    <main class="content">
-
-        <h1>
-            📊 RLCMS Dashboard
-        </h1>
-
-
-        <p>
-            Welcome to the Rohingya Language Centre
-            Management System.
-        </p>
-
-
-        <!-- ==========================================
-             STATISTICS
-             ========================================== -->
-
-        <section class="dashboard-stats">
-
-            <div class="stat-card">
-
-                <h3>
-                    Dictionary Words
-                </h3>
-
-                <strong id="totalWords">
-                    0
-                </strong>
-
+        <header class="dashboard-hero">
+            <div>
+                <p class="dashboard-eyebrow">Rohingya Language Centre Management System</p>
+                <h1>Dashboard</h1>
+                <p id="dashboardWelcome" class="dashboard-welcome">
+                    Welcome back. Here is your dictionary work at a glance.
+                </p>
             </div>
-
-
-            <div class="stat-card">
-
-                <h3>
-                    Published Words
-                </h3>
-
-                <strong id="publishedWords">
-                    0
-                </strong>
-
+            <div class="dashboard-hero-actions">
+                <span id="dashboardDate" class="dashboard-date"></span>
+                <a class="dashboard-website-link" href="/index.html" target="_blank" rel="noopener">
+                    View website
+                </a>
             </div>
+        </header>
 
+        <section class="dashboard-stats" aria-label="Dictionary statistics">
+            <article class="stat-card stat-total">
+                <div class="stat-icon" aria-hidden="true">Aa</div>
+                <div>
+                    <h3>Dictionary Words</h3>
+                    <strong id="totalWords">0</strong>
+                    <p>All entries in RLCMS</p>
+                </div>
+            </article>
 
-            <div class="stat-card">
+            <article class="stat-card stat-published">
+                <div class="stat-icon" aria-hidden="true">✓</div>
+                <div>
+                    <h3>Published Words</h3>
+                    <strong id="publishedWords">0</strong>
+                    <p>Live for learners</p>
+                </div>
+            </article>
 
-                <h3>
-                    Draft Words
-                </h3>
+            <article class="stat-card stat-draft">
+                <div class="stat-icon" aria-hidden="true">✎</div>
+                <div>
+                    <h3>Draft Words</h3>
+                    <strong id="draftWords">0</strong>
+                    <p>Still being prepared</p>
+                </div>
+            </article>
 
-                <strong id="draftWords">
-                    0
-                </strong>
-
-            </div>
-
-
-            <div class="stat-card">
-
-                <h3>
-                    Pending Review
-                </h3>
-
-                <strong id="pendingWords">
-                    0
-                </strong>
-
-            </div>
-
+            <article class="stat-card stat-review">
+                <div class="stat-icon" aria-hidden="true">◐</div>
+                <div>
+                    <h3>Pending Review</h3>
+                    <strong id="pendingWords">0</strong>
+                    <p>Waiting for a reviewer</p>
+                </div>
+            </article>
         </section>
 
-
-        <!-- ==========================================
-             QUICK ACTIONS
-             ========================================== -->
-
-        <section class="dashboard-section">
-
-            <h2>
-                Quick Actions
-            </h2>
-
+        <section class="dashboard-panel dashboard-actions-panel">
+            <div class="dashboard-panel-heading">
+                <div>
+                    <h2>Quick Actions</h2>
+                    <p>Start the most common team tasks.</p>
+                </div>
+            </div>
 
             <div class="dashboard-actions">
-
-                <button
-                    type="button"
-                    id="openDictionary"
-                >
-                    📖 Open Dictionary
+                <button type="button" id="addDictionaryWord" class="dashboard-action primary-action">
+                    <span class="action-icon" aria-hidden="true">＋</span>
+                    <span>
+                        <strong>Add Dictionary Word</strong>
+                        <small>Create a new English → Rohingya entry</small>
+                    </span>
                 </button>
 
-
-                <button
-                    type="button"
-                    id="addDictionaryWord"
-                >
-                    ➕ Add Dictionary Word
+                <button type="button" id="openDictionary" class="dashboard-action">
+                    <span class="action-icon" aria-hidden="true">▤</span>
+                    <span>
+                        <strong>Open Dictionary</strong>
+                        <small>Search and edit existing entries</small>
+                    </span>
                 </button>
 
-            </div>
+                <a class="dashboard-action" href="users.html">
+                    <span class="action-icon" aria-hidden="true">◉</span>
+                    <span>
+                        <strong>Team Users</strong>
+                        <small>Manage translators and reviewers</small>
+                    </span>
+                </a>
 
+                <a class="dashboard-action" href="activity.html">
+                    <span class="action-icon" aria-hidden="true">↺</span>
+                    <span>
+                        <strong>Activity / Audit</strong>
+                        <small>See recent dictionary changes</small>
+                    </span>
+                </a>
+            </div>
         </section>
 
-
-        <!-- ==========================================
-             RECENT DICTIONARY WORDS
-             ========================================== -->
-
-        <section class="dashboard-section">
-
-            <h2>
-                Recent Dictionary Words
-            </h2>
-
-
-            <div
-                id="recentWords"
-                class="recent-words"
-            >
-
-                <p>
-                    Loading dictionary words...
-                </p>
-
+        <section class="dashboard-panel">
+            <div class="dashboard-panel-heading">
+                <div>
+                    <h2>Recent Dictionary Words</h2>
+                    <p>Select a word to open it in the Dictionary Editor.</p>
+                </div>
+                <a class="dashboard-text-link" href="dictionary.html">Open all words →</a>
             </div>
 
+            <div id="recentWords" class="recent-words">
+                <p class="dashboard-empty">Loading dictionary words…</p>
+            </div>
         </section>
-
 
     </main>
 
 </div>
-
-
-<!-- ==========================================
-     JAVASCRIPT
-     ========================================== -->
 
 <script src="admin.js"></script>
 

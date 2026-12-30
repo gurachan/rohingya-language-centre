@@ -76,3 +76,22 @@ test("admin login is a proper team sign-in page", async () => {
     assert.match(css, /\.login-box\s*\{/);
     assert.match(css, /\.login-button\s*\{/);
 });
+
+test("admin dashboard has a professional layout", async () => {
+    const res = await fetch(base + "/admin/dashboard.html");
+    assert.strictEqual(res.status, 200);
+    const page = await res.text();
+    assert.match(page, /class="sidebar-brand"/);
+    assert.match(page, /class="dashboard-hero"/);
+    assert.match(page, /id="dashboardWelcome"/);
+    assert.match(page, /class="dashboard-stats"/);
+    assert.match(page, /Add Dictionary Word/);
+    assert.match(page, /Recent Dictionary Words/);
+    assert.doesNotMatch(page, /Lexicon Import/);
+
+    const css = await (await fetch(base + "/admin/admin.css")).text();
+    assert.match(css, /\.dashboard-stats\s*\{/);
+    assert.match(css, /\.stat-card\s*\{/);
+    assert.match(css, /\.dashboard-action\s*\{/);
+    assert.match(css, /\.recent-word-item\s*\{/);
+});
