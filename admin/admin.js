@@ -614,6 +614,29 @@ function initializeDashboardPage() {
 
     }
 
+    const storedUser = getStoredUser();
+    const welcome = document.getElementById("dashboardWelcome");
+    if (welcome && storedUser) {
+        const name = storedUser.full_name || storedUser.name || "";
+        const role = storedUser.role
+            ? String(storedUser.role).replace(/_/g, " ")
+            : "";
+        welcome.textContent = name
+            ? `Welcome back, ${name}${role ? ` (${role})` : ""}. Here is your dictionary work at a glance.`
+            : "Welcome back. Here is your dictionary work at a glance.";
+    }
+
+    const dateElement = document.getElementById("dashboardDate");
+    if (dateElement) {
+        dateElement.textContent = new Intl.DateTimeFormat("en-GB", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+            timeZone: "Asia/Dhaka"
+        }).format(new Date());
+    }
+
     loadDashboardData();
 
 }
@@ -632,7 +655,7 @@ async function loadDashboardData() {
     if (recentWords) {
 
         recentWords.innerHTML =
-            "<p>Loading dictionary words...</p>";
+            '<p class="dashboard-empty">Loading dictionary words…</p>';
 
     }
 
@@ -648,11 +671,6 @@ async function loadDashboardData() {
                     method: "GET"
                 }
             );
-
-        console.log(
-            "Dashboard dictionary response:",
-            result
-        );
 
         if (
             !response.ok ||
@@ -698,11 +716,7 @@ async function loadDashboardData() {
         if (recentWords) {
 
             recentWords.innerHTML =
-                `
-                    <p>
-                        Unable to load dictionary words.
-                    </p>
-                `;
+                '<p class="dashboard-empty">Unable to load dictionary words. Please refresh the page.</p>';
 
         }
 
@@ -818,11 +832,7 @@ function renderRecentDictionaryWords(
     ) {
 
         container.innerHTML =
-            `
-                <p>
-                    No dictionary words found.
-                </p>
-            `;
+            '<p class="dashboard-empty">No dictionary words yet. Use Add Dictionary Word to create the first entry.</p>';
 
         return;
 
@@ -881,36 +891,37 @@ function renderRecentDictionaryWords(
                 word.rohingya_hanifi_word ||
                 "";
 
+            const latinWord =
+                word.rohingya_latin_word ||
+                "";
+
             const status =
                 word.status ||
                 "draft";
 
+            const statusLabel =
+                String(status).replace(/_/g, " ");
+
+            const statusClass =
+                "status-" + String(status).replace(/_/g, "-");
+
             item.innerHTML =
                 `
-                    <div class="recent-word-name">
-                        ${escapeHtml(
-                            englishWord
-                        )}
-                    </div>
-
-                    ${
-                        hanifiWord
-                            ? `
-                                <div class="recent-word-hanifi">
-                                    ${escapeHtml(
-                                        hanifiWord
-                                    )}
-                                </div>
-                            `
-                            : ""
-                    }
-
-                    <div class="recent-word-status">
-                        Status:
-                        ${escapeHtml(
-                            status
-                        )}
-                    </div>
+                    <span class="recent-word-main">
+                        <span class="recent-word-name">
+                            ${escapeHtml(englishWord)}
+                        </span>
+                        <span class="recent-word-forms">
+                            ${hanifiWord ? `<span class="recent-word-hanifi" lang="rhg" dir="rtl">${escapeHtml(hanifiWord)}</span>` : ""}
+                            ${latinWord ? `<span class="recent-word-latin">${escapeHtml(latinWord)}</span>` : ""}
+                        </span>
+                    </span>
+                    <span class="recent-word-meta">
+                        <span class="recent-word-status ${escapeHtml(statusClass)}">
+                            ${escapeHtml(statusLabel)}
+                        </span>
+                        <span class="recent-word-arrow" aria-hidden="true">›</span>
+                    </span>
                 `;
 
             item.addEventListener(
