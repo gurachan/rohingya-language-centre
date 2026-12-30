@@ -1,3 +1,4 @@
+@import url("/gonwanya-font.css");
 @import url("https://fonts.googleapis.com/css2?family=Noto+Sans+Hanifi+Rohingya&display=swap");
  /* =========================================================
    Rohingya Language Centre
@@ -1868,4 +1869,4 @@ table tr:hover {
     }
 }
 
-[lang="rhg"]{font-family:"Noto Sans Hanifi Rohingya",Arial,Helvetica,sans-serif}
+[lang="rhg"]{font-family:"Rohingya Gonwanya","Noto Sans Hanifi Rohingya",Arial,Helvetica,sans-serif}
