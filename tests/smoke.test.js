@@ -216,3 +216,11 @@ test("bulk English audio upload matches files to words", () => {
     assert.match(admin, /bulkUploadAudio/);
     assert.match(page, /bulkAudioFiles/);
 });
+
+test("privacy and terms pages exist and are linked", () => {
+    const fs = require("fs");
+    assert.match(fs.readFileSync("client/privacy.html","utf8"), /do not sell your personal data/i);
+    assert.match(fs.readFileSync("client/terms.html","utf8"), /No wholesale copying/);
+    assert.match(fs.readFileSync("client/index.html","utf8"), /privacy\.html/);
+    assert.match(fs.readFileSync("client/sitemap.xml","utf8"), /terms\.html/);
+});

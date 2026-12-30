@@ -9,4 +9,6 @@
   <url><loc>https://rohingya-language-centre.vercel.app/support.html</loc><priority>0.5</priority></url>
   <url><loc>https://rohingya-language-centre.vercel.app/contact.html</loc><priority>0.5</priority></url>
   <url><loc>https://rohingya-language-centre.vercel.app/account.html</loc></url>
+  <url><loc>https://rohingya-language-centre.vercel.app/privacy.html</loc><priority>0.4</priority></url>
+  <url><loc>https://rohingya-language-centre.vercel.app/terms.html</loc><priority>0.4</priority></url>
 </urlset>
