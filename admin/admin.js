@@ -3160,6 +3160,25 @@ document.addEventListener("DOMContentLoaded", () => {
 // ============================================================
 // BULK UPLOAD ENGLISH AUDIO (word-kind-uk/us.mp3)
 // ============================================================
+async function readStoredZip(zipFile) {
+    const buf = new Uint8Array(await zipFile.arrayBuffer());
+    const view = new DataView(buf.buffer);
+    const out = [];
+    let offset = 0;
+    while (offset + 30 <= buf.length && view.getUint32(offset, true) === 0x04034b50) {
+        const method = view.getUint16(offset + 8, true);
+        const size = view.getUint32(offset + 18, true);
+        const nameLen = view.getUint16(offset + 26, true);
+        const extraLen = view.getUint16(offset + 28, true);
+        const name = new TextDecoder().decode(buf.slice(offset + 30, offset + 30 + nameLen));
+        const start = offset + 30 + nameLen + extraLen;
+        if (method === 0 && name.toLowerCase().endsWith(".mp3")) {
+            out.push(new File([buf.slice(start, start + size)], name.split("/").pop(), { type: "audio/mpeg" }));
+        }
+        offset = start + size;
+    }
+    return out;
+}
 async function bulkUploadAudio() {
     const input = document.getElementById("bulkAudioFiles");
     const message = document.getElementById("bulkAudioMessage");
@@ -3171,7 +3190,12 @@ async function bulkUploadAudio() {
         const bySlug = new Map(allWords.map(w => [String(w.english_word).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""), w]));
         const meaningCache = new Map(), mediaCache = new Map();
         let uploaded = 0, skipped = 0, failed = 0;
-        for (const file of input.files) {
+        const files = [];
+        for (const f of input.files) {
+            if (f.name.toLowerCase().endsWith(".zip")) files.push(...await readStoredZip(f));
+            else files.push(f);
+        }
+        for (const file of files) {
             const m = file.name.toLowerCase().match(/^(.+)-(word|definition|example)-(uk|us)\.mp3$/);
             if (!m) { failed++; continue; }
             const [, slug, kind, voice] = m;
