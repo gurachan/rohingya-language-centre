@@ -163,9 +163,8 @@ function initializeLogoutButton() {
 
 function getToken() {
 
-    return localStorage.getItem(
-        TOKEN_KEY
-    );
+    return localStorage.getItem(TOKEN_KEY) ||
+        sessionStorage.getItem(TOKEN_KEY);
 
 }
 
@@ -174,9 +173,8 @@ function getToken() {
 function getStoredUser() {
 
     const user =
-        localStorage.getItem(
-            USER_KEY
-        );
+        localStorage.getItem(USER_KEY) ||
+        sessionStorage.getItem(USER_KEY);
 
     if (!user) {
         return null;
@@ -203,15 +201,20 @@ function getStoredUser() {
 
 function saveAuthentication(
     token,
-    user
+    user,
+    remember = true
 ) {
 
-    localStorage.setItem(
+    clearAuthentication();
+
+    const storage = remember ? localStorage : sessionStorage;
+
+    storage.setItem(
         TOKEN_KEY,
         token
     );
 
-    localStorage.setItem(
+    storage.setItem(
         USER_KEY,
         JSON.stringify(user)
     );
@@ -222,13 +225,10 @@ function saveAuthentication(
 
 function clearAuthentication() {
 
-    localStorage.removeItem(
-        TOKEN_KEY
-    );
-
-    localStorage.removeItem(
-        USER_KEY
-    );
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+    sessionStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(USER_KEY);
 
 }
 
@@ -333,6 +333,42 @@ function initializeLoginPage() {
         handleLogin
     );
 
+    const togglePassword =
+        document.getElementById("togglePassword");
+    const passwordElement =
+        document.getElementById("password");
+
+    if (togglePassword && passwordElement) {
+        togglePassword.addEventListener("click", () => {
+            const showing = passwordElement.type === "text";
+            passwordElement.type = showing ? "password" : "text";
+            togglePassword.textContent = showing ? "Show" : "Hide";
+            togglePassword.setAttribute(
+                "aria-label",
+                showing ? "Show password" : "Hide password"
+            );
+            togglePassword.setAttribute(
+                "aria-pressed",
+                showing ? "false" : "true"
+            );
+            passwordElement.focus();
+        });
+    }
+
+}
+
+function setLoginMessage(message, isError = false) {
+    const messageElement = document.getElementById("loginMessage");
+    if (!messageElement) return;
+    messageElement.textContent = message || "";
+    messageElement.classList.toggle("error", Boolean(isError));
+}
+
+function setLoginLoading(isLoading) {
+    const button = document.getElementById("loginButton");
+    if (!button) return;
+    button.disabled = Boolean(isLoading);
+    button.textContent = isLoading ? "Signing in…" : "Sign in";
 }
 
 // ============================================================
@@ -358,9 +394,7 @@ async function handleLogin(event) {
         !passwordElement
     ) {
 
-        alert(
-            "Login form is incomplete."
-        );
+        setLoginMessage("Login form is incomplete.", true);
 
         return;
 
@@ -376,13 +410,14 @@ async function handleLogin(event) {
 
     if (!email || !password) {
 
-        alert(
-            "Email and password are required."
-        );
+        setLoginMessage("Email and password are required.", true);
 
         return;
 
     }
+
+    setLoginMessage("");
+    setLoginLoading(true);
 
     try {
 
@@ -408,11 +443,6 @@ async function handleLogin(event) {
         const result =
             await response.json();
 
-        console.log(
-            "Login response:",
-            result
-        );
-
         if (
             !response.ok ||
             !result.success
@@ -434,19 +464,26 @@ async function handleLogin(event) {
         }
 
         if (result.user && result.user.role === "viewer") {
-            alert("This is a public learner account. Please log in on the public website Account page. The admin panel is only for the RLC team.");
-            window.location.href = "/account.html";
+            setLoginMessage(
+                "This is a public learner account. Taking you to the public Account page…",
+                true
+            );
+            window.setTimeout(() => {
+                window.location.href = "/account.html";
+            }, 900);
             return;
         }
 
+        const rememberElement =
+            document.getElementById("rememberMe");
+
         saveAuthentication(
             result.token,
-            result.user
+            result.user,
+            !rememberElement || rememberElement.checked
         );
 
-        alert(
-            "Login successful."
-        );
+        setLoginMessage("Sign in successful. Opening dashboard…");
 
         window.location.href =
             "dashboard.html";
@@ -458,9 +495,11 @@ async function handleLogin(event) {
             error
         );
 
-        alert(
-            error.message ||
-            "Unable to log in."
+        setLoginLoading(false);
+
+        setLoginMessage(
+            error.message || "Unable to sign in. Please try again.",
+            true
         );
 
     }

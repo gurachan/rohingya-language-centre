@@ -58,3 +58,21 @@ test("lexicon import option and source credit are removed", async () => {
     const lexiconPage = await fetch(base + "/admin/lexicon.html");
     assert.strictEqual(lexiconPage.status, 404);
 });
+
+test("admin login is a proper team sign-in page", async () => {
+    const res = await fetch(base + "/admin/login.html");
+    assert.strictEqual(res.status, 200);
+    const page = await res.text();
+    assert.match(page, /Team sign in/);
+    assert.match(page, /Email address/);
+    assert.match(page, /id="togglePassword"/);
+    assert.match(page, /id="rememberMe"/);
+    assert.match(page, /id="loginMessage"/);
+    assert.match(page, /class="login-button"/);
+    assert.match(page, /Forgot your password\?/);
+    assert.match(page, /Learner account/);
+
+    const css = await (await fetch(base + "/admin/admin.css")).text();
+    assert.match(css, /\.login-box\s*\{/);
+    assert.match(css, /\.login-button\s*\{/);
+});

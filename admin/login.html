@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -6,52 +6,95 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>RLCMS Login</title>
+<title>Team Sign In | RLCMS</title>
+<meta name="description" content="Rohingya Language Centre team sign in for the dictionary management system.">
 
 <link rel="stylesheet" href="admin.css">
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 
 </head>
 
-<body>
+<body class="login-page">
 
-<div class="login-container">
+<main class="login-container">
 
-    <div class="login-box">
+    <section class="login-box" aria-labelledby="loginTitle">
 
         <img src="/logo.svg"
              class="login-logo"
-             alt="Logo">
+             alt="Rohingya Language Centre logo">
 
-        <h1>RLCMS</h1>
+        <p class="login-eyebrow">RLCMS</p>
+        <h1 id="loginTitle">Team sign in</h1>
+        <p class="login-subtitle">
+            Rohingya Language Centre Management System
+        </p>
+        <p class="login-note">
+            This sign in is only for the RLC team. Learners use the public
+            website account.
+        </p>
 
-        <p>Rohingya Language Centre Management System</p>
+        <form id="loginForm" novalidate>
 
-        <form id="loginForm">
-
+            <label for="username">Email address</label>
             <input
-                type="text"
+                type="email"
                 id="username"
-                placeholder="Username"
+                name="email"
+                placeholder="you@example.com"
+                autocomplete="username"
+                autocapitalize="none"
+                spellcheck="false"
                 required>
 
-            <input
-                type="password"
-                id="password"
-                placeholder="Password"
-                required>
+            <label for="password">Password</label>
+            <div class="password-field">
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="Enter your password"
+                    autocomplete="current-password"
+                    required>
+                <button
+                    type="button"
+                    id="togglePassword"
+                    class="password-toggle"
+                    aria-label="Show password"
+                    aria-pressed="false">
+                    Show
+                </button>
+            </div>
 
-            <button type="submit">
+            <div class="login-options">
+                <label class="remember-me" for="rememberMe">
+                    <input type="checkbox" id="rememberMe" checked>
+                    <span>Remember me on this device</span>
+                </label>
+            </div>
 
-                Login
+            <p id="loginMessage" class="login-message" role="status" aria-live="polite"></p>
 
+            <button type="submit" id="loginButton" class="login-button">
+                Sign in
             </button>
 
         </form>
 
-    </div>
+        <p class="login-help">
+            Forgot your password? Ask the Owner or a Super Admin to reset it
+            for you in Team Users.
+        </p>
 
-</div>
+        <nav class="login-links" aria-label="Other RLC pages">
+            <a href="/index.html">Back to website</a>
+            <span aria-hidden="true">·</span>
+            <a href="/account.html">Learner account</a>
+        </nav>
+
+    </section>
+
+</main>
 
 <script src="admin.js"></script>
 
