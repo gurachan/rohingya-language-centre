@@ -42,6 +42,22 @@ function ensureMediaColumns() {
                     );
                 }
             }
+            // Older databases only allow english/rohingya_hanifi.
+            // Expand the enum for the approved UK/US Kokoro voices.
+            const [languageRows] = await db.query(
+                `SELECT COLUMN_TYPE FROM INFORMATION_SCHEMA.COLUMNS
+                 WHERE TABLE_SCHEMA = DATABASE()
+                   AND TABLE_NAME = 'audio' AND COLUMN_NAME = 'language'`
+            );
+            const languageType = String(languageRows[0]?.COLUMN_TYPE || "");
+            if (!languageType.includes("'english_uk'") ||
+                !languageType.includes("'english_us'")) {
+                await db.query(
+                    `ALTER TABLE audio MODIFY language
+                     ENUM('english', 'english_uk', 'english_us', 'rohingya_hanifi')
+                     NOT NULL`
+                );
+            }
         })().catch((error) => {
             columnsReady = null;
             throw error;

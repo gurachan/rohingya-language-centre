@@ -134,3 +134,14 @@ test("dictionary audio uses Rohingya human and Kokoro English voices", async () 
     assert.match(publicJs, /American English — Kokoro AI Heart/);
     assert.match(publicJs, /Rohingya — human native speaker/);
 });
+
+
+test("audio upload expands legacy language enum for UK and US voices", () => {
+    const fs = require("node:fs");
+    const path = require("node:path");
+    const controller = fs.readFileSync(
+        path.join(__dirname, "../server/admin/media.controller.js"), "utf8");
+    assert.match(controller, /english_uk/);
+    assert.match(controller, /english_us/);
+    assert.match(controller, /ALTER TABLE audio MODIFY language/);
+});

@@ -368,6 +368,8 @@ CREATE TABLE audio (
 
     language ENUM(
         'english',
+        'english_uk',
+        'english_us',
         'rohingya_hanifi'
     ) NOT NULL,
 
