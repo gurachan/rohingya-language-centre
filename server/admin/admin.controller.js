@@ -290,7 +290,42 @@ async function changeOwnPassword(req, res) {
     }
 }
 
+
+async function exportDictionary(req, res) {
+    // Full dictionary backup as JSON. Media file_data blobs are excluded;
+    // media metadata (ids, type, language, speaker, consent) is included.
+    const tables = {
+        categories: "SELECT * FROM categories ORDER BY id",
+        words: "SELECT * FROM dictionary_words ORDER BY id",
+        meanings: "SELECT * FROM dictionary_meanings ORDER BY word_id, meaning_order, id",
+        examples: "SELECT * FROM examples ORDER BY meaning_id, id",
+        synonyms: "SELECT * FROM synonyms ORDER BY word_id, id",
+        antonyms: "SELECT * FROM antonyms ORDER BY word_id, id",
+        related_words: "SELECT * FROM related_words ORDER BY word_id, id",
+        derived_words: "SELECT * FROM derived_words ORDER BY word_id, id",
+        word_forms: "SELECT * FROM word_forms ORDER BY word_id, id",
+        images: "SELECT id, word_id, image_path, file_name, mime_type, caption, credit, created_at FROM images ORDER BY word_id, id",
+        audio: "SELECT id, word_id, meaning_id, audio_type, language, audio_path, file_name, mime_type, speaker, consent, created_at FROM audio ORDER BY word_id, id",
+        history: "SELECT * FROM dictionary_history ORDER BY id"
+    };
+    try {
+        const data = { exported_at: new Date().toISOString(), exported_by: req.user.email || req.user.id, format: "rlc-dictionary-export-v1" };
+        for (const [key, sql] of Object.entries(tables)) {
+            try { const [rows] = await db.query(sql); data[key] = rows; }
+            catch (e) { data[key] = []; }
+        }
+        data.counts = Object.fromEntries(Object.keys(tables).map(k => [k, data[k].length]));
+        const stamp = new Date().toISOString().slice(0, 10);
+        res.setHeader("Content-Type", "application/json");
+        res.setHeader("Content-Disposition", `attachment; filename="rlc-dictionary-backup-${stamp}.json"`);
+        return res.send(JSON.stringify(data, null, 2));
+    } catch (error) {
+        console.error("EXPORT ERROR:", error);
+        return res.status(500).json({ success: false, message: "Failed to export dictionary." });
+    }
+}
+
 module.exports = {
     listUsers, createUser, updateUser, resetUserPassword, removeUser, transferOwnership,
-    listActivity, getSettings, updateSettings, changeOwnPassword
+    listActivity, getSettings, updateSettings, changeOwnPassword, exportDictionary
 };

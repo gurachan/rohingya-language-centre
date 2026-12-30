@@ -22,6 +22,7 @@ router.get(
 );
 
 router.get("/settings", managers, controller.getSettings);
+router.get("/export", managers, controller.exportDictionary);
 router.put("/settings", managers, controller.updateSettings);
 
 router.post("/security/change-password", controller.changeOwnPassword);
