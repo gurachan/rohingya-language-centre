@@ -16,11 +16,11 @@ const MAX_AUDIO_BYTES = 3 * 1024 * 1024;
 const ensureMediaColumns = ensureAudioColumns;
 
 function parseDataUrl(dataUrl) {
-    const match = /^data:([^;,]+);base64,([A-Za-z0-9+/=]+)$/.exec(
+    const match = /^data:([^;,]+)(?:;[^,]*)?;base64,([A-Za-z0-9+/=\s]+)$/.exec(
         String(dataUrl || "")
     );
     if (!match) return null;
-    return { mimeType: match[1].toLowerCase(), base64: match[2] };
+    return { mimeType: match[1].toLowerCase(), base64: match[2].replace(/\s/g, "") };
 }
 
 async function wordExists(wordId) {

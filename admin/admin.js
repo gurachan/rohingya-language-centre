@@ -2971,7 +2971,7 @@ async function uploadMedia(kind) {
             } else if (recordedAudioBlob) {
                 if (recordedAudioBlob.size > 3 * 1024 * 1024) throw new Error("Recording is too large. Maximum 3 MB.");
                 dataUrl = await fileToDataUrl(recordedAudioBlob);
-                fileName = "recording.webm";
+                fileName = recordedAudioBlob.type.includes("mp4") ? "recording.m4a" : recordedAudioBlob.type.includes("ogg") ? "recording.ogg" : "recording.webm";
             } else {
                 throw new Error("Please choose an audio file or record first.");
             }
@@ -3028,12 +3028,12 @@ async function startRecording() {
         mediaRecorder = new MediaRecorder(stream);
         mediaRecorder.ondataavailable = (e) => { if (e.data.size) recordedChunks.push(e.data); };
         mediaRecorder.onstop = () => {
-            recordedAudioBlob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+            recordedAudioBlob = new Blob(recordedChunks, { type: (mediaRecorder.mimeType || "audio/webm").split(";")[0] });
             stream.getTracks().forEach((t) => t.stop());
             const preview = document.getElementById("recordingPreview");
             preview.src = URL.createObjectURL(recordedAudioBlob);
             preview.style.display = "block";
-            status.textContent = "Recording ready. Press Upload Audio.";
+            status.textContent = "Recording ready. Preview it, confirm consent, then press Upload Audio."; document.getElementById("audioFile").value = "";
             document.getElementById("recordAudio").disabled = false;
             document.getElementById("stopRecording").disabled = true;
         };
