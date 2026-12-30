@@ -1,5 +1,14 @@
  const db = require("../config/database");
 
+async function ensureCategories(connection) {
+    await connection.query(
+        `INSERT IGNORE INTO categories (id, name, description) VALUES
+         (7, 'Daily Life', 'Everyday life'),
+         (8, 'Actions', 'Actions and verbs'),
+         (9, 'Family', 'Family and people')`
+    );
+}
+
 // ============================================================
 // GET ALL DICTIONARY WORDS
 // ============================================================
@@ -81,6 +90,7 @@ async function addWord(connection, word) {
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-+|-+$/g, "");
 
+    await ensureCategories(connection);
     const [result] = await connection.query(
         `
         INSERT INTO dictionary_words
@@ -141,6 +151,7 @@ async function updateWord(
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-+|-+$/g, "");
 
+    await ensureCategories(connection);
     const [result] = await connection.query(
         `
         UPDATE dictionary_words
