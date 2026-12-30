@@ -208,3 +208,11 @@ test("bulk draft import creates serial drafts without Rohingya meaning", () => {
     assert.match(routes, /bulk-drafts/);
     assert.match(admin, /bulkImportDrafts/);
 });
+
+test("bulk English audio upload matches files to words", () => {
+    const fs = require("fs");
+    const admin = fs.readFileSync("admin/admin.js", "utf8");
+    const page = fs.readFileSync("admin/dictionary.html", "utf8");
+    assert.match(admin, /bulkUploadAudio/);
+    assert.match(page, /bulkAudioFiles/);
+});

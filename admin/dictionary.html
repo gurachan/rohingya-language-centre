@@ -123,6 +123,11 @@
                 <input type="file" id="bulkImportFile" accept=".csv,text/csv">
                 <button type="button" id="bulkImportButton" class="new-word-button">Import drafts</button>
                 <p id="bulkImportMessage" role="status"></p>
+                <h3>Bulk upload English audio</h3>
+                <p>Choose generated MP3 files named <code>word-kind-uk.mp3</code> / <code>word-kind-us.mp3</code> (kind = word, definition, example). They are matched to each word's first meaning. Existing clips of the same kind/voice are skipped.</p>
+                <input type="file" id="bulkAudioFiles" accept="audio/mpeg,.mp3" multiple>
+                <button type="button" id="bulkAudioButton" class="new-word-button">Upload audio</button>
+                <p id="bulkAudioMessage" role="status"></p>
             </div>
 
             <div class="dictionary-search">
