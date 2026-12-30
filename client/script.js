@@ -286,6 +286,15 @@ function displayWord(rows) {
     const imagePath = firstRow.image_path || "";
     const pos = meanings.length ? escapeHTML(meanings[0].partOfSpeech) : "";
 
+    const uniqueMeanings = [];
+    meanings.forEach(m => {
+        const key = [m.partOfSpeech,m.englishDefinition,m.hanifiMeaning,m.latinMeaning].join("|");
+        const existing = uniqueMeanings.find(x => x.key === key);
+        if (!existing) uniqueMeanings.push({...m,key});
+        else { ["definitionAudioUk","definitionAudioUs","definitionAudioRohingya","exampleAudioUk","exampleAudioUs","exampleAudioRohingya"].forEach(k=>{ if(!existing[k]) existing[k]=m[k]; }); }
+    });
+    const uniqueExamples = [];
+    examples.forEach(e => { const key=e.english+"|"+e.hanifi; if(!uniqueExamples.some(x=>x.key===key)) uniqueExamples.push({...e,key}); });
     result.innerHTML = `
         <article class="oxford-entry">
             <div class="entry-head">
@@ -298,24 +307,16 @@ function displayWord(rows) {
                 ${audioButton(audioUkPath, "Play UK", "British English — Kokoro AI Emma")}
                 &nbsp; US ${ipaUS}
                 ${audioButton(audioUsPath, "Play US", "American English — Kokoro AI Heart")}
+                ${audioButton(audioPath, "Play Rohingya", "Rohingya — human native speaker")}
             </p>
-            <p class="rohingya-line"><strong>Rohingya word audio:</strong> ${audioButtonOrMissing(audioPath, "Play Rohingya", "Rohingya — human native speaker")}</p>
             <p id="audioStatus" class="audio-status" role="status"></p>
             <ol class="senses">
-            ${meanings.map(m => `<li>
-                <p class="definition">${escapeHTML(m.englishDefinition)}</p>
-                <p class="rohingya-meaning"><strong>Rohingya meaning (Hanifi):</strong> <span dir="rtl" lang="rhg" class="hanifi-big">${escapeHTML(m.hanifiMeaning)}</span></p>
-                <p class="rohingya-meaning"><strong>Rohingya meaning (Latin):</strong> <span class="latin-word">${escapeHTML(m.latinMeaning)}</span></p>
-                <p class="meaning-audio"><strong>Definition audio:</strong>
-                    ${audioButton(m.definitionAudioUk, "Play UK", "Definition — British English AI Emma")}
-                    ${audioButton(m.definitionAudioUs, "Play US", "Definition — American English AI Heart")}
-                    ${audioButtonOrMissing(m.definitionAudioRohingya, "Play Rohingya", "Definition — Rohingya human voice")}
-                    ${(!m.definitionAudioUk && !m.definitionAudioUs && !m.definitionAudioRohingya) ? "<span>Not added yet</span>" : ""}
-                </p>
+            ${uniqueMeanings.map(m => `<li>
+                <p class="definition">${escapeHTML(m.englishDefinition)} ${audioButton(m.definitionAudioUk, "Play UK", "Definition — British English AI Emma")} ${audioButton(m.definitionAudioUs, "Play US", "Definition — American English AI Heart")} ${audioButton(m.definitionAudioRohingya, "Play Rohingya", "Definition — Rohingya human voice")}</p>
+                <p class="rohingya-meaning"><strong>Rohingya meaning:</strong> <span dir="rtl" lang="rhg" class="hanifi-big">${escapeHTML(m.hanifiMeaning)}</span> <span class="latin-word">${escapeHTML(m.latinMeaning)}</span></p>
             </li>`).join("")}
             </ol>
-            ${examples.length ? `<h3>Examples</h3>` + examples.map(e =>
-                `<p class="example">“${escapeHTML(e.english)}”<br><span dir="rtl" lang="rhg">${escapeHTML(e.hanifi)}</span><br><strong>Example audio:</strong> ${(() => { const m = meanings.find(x => x.id === e.meaningId) || {}; return audioButton(m.exampleAudioUk, "Play UK", "Example — British English AI Emma") + audioButton(m.exampleAudioUs, "Play US", "Example — American English AI Heart") + audioButtonOrMissing(m.exampleAudioRohingya, "Play Rohingya", "Example — Rohingya human voice") + ((!m.exampleAudioUk && !m.exampleAudioUs && !m.exampleAudioRohingya) ? "<span>Not added yet</span>" : ""); })()}</p>`).join("") : ""}
+            ${uniqueExamples.length ? `<h3>Examples</h3>` + uniqueExamples.map(e => { const m = uniqueMeanings.find(x => x.id === e.meaningId) || uniqueMeanings[0] || {}; return `<div class="example"><p><strong>English:</strong> “${escapeHTML(e.english)}” ${audioButton(m.exampleAudioUk, "Play UK", "Example — British English AI Emma")} ${audioButton(m.exampleAudioUs, "Play US", "Example — American English AI Heart")}</p><p><strong>Rohingya:</strong> <span dir="rtl" lang="rhg">${escapeHTML(e.hanifi)}</span> ${audioButton(m.exampleAudioRohingya, "Play Rohingya", "Example — Rohingya human voice")}</p></div>`; }).join("") : ""}
             ${imagePath ? `<img class="entry-image" src="${escapeHTML(imagePath)}" alt="${englishWord}">` : ""}
             ${synonyms ? `<p class="synonyms"><strong>Synonyms:</strong> ${synonyms}</p>` : ""}
             ${antonyms ? `<p class="synonyms"><strong>Antonyms:</strong> ${antonyms}</p>` : ""}
