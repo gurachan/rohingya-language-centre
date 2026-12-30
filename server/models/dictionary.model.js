@@ -1,6 +1,8 @@
 const db = require("../config/database");
+const { ensureAudioColumns } = require("./audio-columns");
 
 async function findWord(word) {
+    await ensureAudioColumns();
 
     const query = `
         SELECT
@@ -15,14 +17,19 @@ async function findWord(word) {
             dm.meaning_order,
             dm.part_of_speech,
             dm.english_definition,
-            dm.hanifi_meaning,
 
             e.id AS example_id,
             e.english_example,
             e.hanifi_example,
-            (SELECT audio_path FROM audio WHERE word_id = dw.id AND language='rohingya_hanifi' LIMIT 1) AS audio_path,
-            (SELECT audio_path FROM audio WHERE word_id = dw.id AND language='english_uk' LIMIT 1) AS audio_uk_path,
-            (SELECT audio_path FROM audio WHERE word_id = dw.id AND language='english_us' LIMIT 1) AS audio_us_path,
+            (SELECT audio_path FROM audio WHERE word_id = dw.id AND meaning_id = dm.id AND audio_type='definition' AND language='english_uk' ORDER BY id DESC LIMIT 1) AS definition_audio_uk_path,
+            (SELECT audio_path FROM audio WHERE word_id = dw.id AND meaning_id = dm.id AND audio_type='definition' AND language='english_us' ORDER BY id DESC LIMIT 1) AS definition_audio_us_path,
+            (SELECT audio_path FROM audio WHERE word_id = dw.id AND meaning_id = dm.id AND audio_type='definition' AND language='rohingya_hanifi' ORDER BY id DESC LIMIT 1) AS definition_audio_rohingya_path,
+            (SELECT audio_path FROM audio WHERE word_id = dw.id AND meaning_id = dm.id AND audio_type='example' AND language='english_uk' ORDER BY id DESC LIMIT 1) AS example_audio_uk_path,
+            (SELECT audio_path FROM audio WHERE word_id = dw.id AND meaning_id = dm.id AND audio_type='example' AND language='english_us' ORDER BY id DESC LIMIT 1) AS example_audio_us_path,
+            (SELECT audio_path FROM audio WHERE word_id = dw.id AND meaning_id = dm.id AND audio_type='example' AND language='rohingya_hanifi' ORDER BY id DESC LIMIT 1) AS example_audio_rohingya_path,
+            (SELECT audio_path FROM audio WHERE word_id = dw.id AND language='rohingya_hanifi' AND audio_type='word' ORDER BY id DESC LIMIT 1) AS audio_path,
+            (SELECT audio_path FROM audio WHERE word_id = dw.id AND language='english_uk' AND audio_type='word' ORDER BY id DESC LIMIT 1) AS audio_uk_path,
+            (SELECT audio_path FROM audio WHERE word_id = dw.id AND language='english_us' AND audio_type='word' ORDER BY id DESC LIMIT 1) AS audio_us_path,
             (SELECT GROUP_CONCAT(synonym SEPARATOR ', ') FROM synonyms WHERE word_id = dw.id) AS synonyms,
             (SELECT GROUP_CONCAT(antonym SEPARATOR ', ') FROM antonyms WHERE word_id = dw.id) AS antonyms,
             (SELECT GROUP_CONCAT(related_word SEPARATOR ', ') FROM related_words WHERE word_id = dw.id) AS related_words,
@@ -41,7 +48,6 @@ async function findWord(word) {
         WHERE (
             LOWER(dw.english_word) = LOWER(?)
             OR dw.rohingya_hanifi_word = ?
-            OR dm.hanifi_meaning = ?
             OR LOWER(dw.rohingya_latin_word) = LOWER(?)
         )
         AND dw.status = 'published'
@@ -53,7 +59,7 @@ async function findWord(word) {
 
     const [rows] = await db.query(
         query,
-        [word, word, word, word]
+        [word, word, word]
     );
 
     return rows;
@@ -72,13 +78,14 @@ async function suggestWords(q) {
 }
 
 async function wordOfTheDay() {
+    await ensureAudioColumns();
     const [rows] = await db.query(
         `SELECT w.id AS word_id, w.english_word, w.rohingya_hanifi_word,
                 w.rohingya_latin_word, w.ipa_uk, w.ipa_us,
                 (SELECT english_definition FROM dictionary_meanings
                  WHERE word_id = w.id ORDER BY meaning_order ASC LIMIT 1) AS english_definition,
                 (SELECT audio_path FROM audio
-                 WHERE word_id = w.id AND language='rohingya_hanifi' LIMIT 1) AS audio_path
+                 WHERE word_id = w.id AND language='rohingya_hanifi' AND audio_type='word' ORDER BY id DESC LIMIT 1) AS audio_path
          FROM dictionary_words w
          WHERE w.status = 'published'
          ORDER BY w.id ASC`

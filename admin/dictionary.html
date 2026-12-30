@@ -477,19 +477,6 @@
             ></textarea>
 
 
-            <!-- Rohingya Hanifi Meaning -->
-
-            <label for="hanifiMeaning">
-                Rohingya Hanifi Meaning
-            </label>
-
-            <textarea
-                id="hanifiMeaning"
-                rows="5"
-                placeholder="Write the Rohingya translation in Hanifi script"
-            ></textarea>
-
-
             <label for="englishExample">Example Sentence (English)</label>
             <textarea id="englishExample" rows="2" placeholder="e.g. I drink water every day."></textarea>
 
@@ -663,7 +650,15 @@
             </div>
 
             <div class="editor-card">
-                <h3>Add Audio Pronunciation</h3>
+                <h3>Add Audio</h3>
+                <label for="audioType">Audio for</label>
+                <select id="audioType">
+                    <option value="word">Word pronunciation</option>
+                    <option value="definition">Definition audio</option>
+                    <option value="example">Example audio</option>
+                </select>
+                <label for="audioMeaning">Meaning (for definition/example audio)</label>
+                <select id="audioMeaning"><option value="">Select a word first</option></select>
                 <label for="audioLanguage">Pronunciation voice</label>
                 <select id="audioLanguage">
                     <option value="rohingya_hanifi">Rohingya — human native speaker</option>
@@ -671,7 +666,7 @@
                     <option value="english_us">English US — Kokoro AI Heart</option>
                 </select>
                 <p id="audioVoiceHelp" class="form-help">
-                    Record or upload a human Rohingya pronunciation and confirm consent.
+                    Record or upload human Rohingya audio and confirm consent. For definition/example, choose the meaning above.
                 </p>
                 <label for="audioSpeaker">Speaker name</label>
                 <input id="audioSpeaker" type="text" placeholder="Who is speaking">

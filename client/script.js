@@ -51,6 +51,29 @@ function escapeHTML(value) {
 // Display Dictionary Word
 // ===========================================
 
+let dictionaryAudio = null;
+function audioButton(path, label, title) {
+    if (!path) return "";
+    return `<button type="button" class="audio-btn" data-audio-src="${escapeHTML(path)}" data-audio-label="${escapeHTML(label)}" aria-label="Play ${escapeHTML(title)}" title="${escapeHTML(title)}">▶ ${escapeHTML(label)}</button>`;
+}
+function bindAudioButtons(root) {
+    root.querySelectorAll("[data-audio-src]").forEach((button) => {
+        button.addEventListener("click", async () => {
+            const status = document.getElementById("audioStatus");
+            try {
+                if (dictionaryAudio) { dictionaryAudio.pause(); dictionaryAudio.currentTime = 0; }
+                dictionaryAudio = new Audio(button.dataset.audioSrc);
+                dictionaryAudio.preload = "auto";
+                if (status) status.textContent = `Playing ${button.dataset.audioLabel}…`;
+                await dictionaryAudio.play();
+                dictionaryAudio.addEventListener("ended", () => { if (status) status.textContent = ""; }, { once: true });
+            } catch (error) {
+                if (status) status.textContent = "Audio could not play. Please check your sound/volume and tap again.";
+            }
+        });
+    });
+}
+
 function displayWord(rows) {
 
     const result = document.getElementById("result");
@@ -117,8 +140,12 @@ function displayWord(rows) {
                 englishDefinition:
                     row.english_definition || "-",
 
-                hanifiMeaning:
-                    row.hanifi_meaning || "-"
+                definitionAudioUk: row.definition_audio_uk_path || "",
+                definitionAudioUs: row.definition_audio_us_path || "",
+                definitionAudioRohingya: row.definition_audio_rohingya_path || "",
+                exampleAudioUk: row.example_audio_uk_path || "",
+                exampleAudioUs: row.example_audio_us_path || "",
+                exampleAudioRohingya: row.example_audio_rohingya_path || ""
 
             });
 
@@ -147,7 +174,8 @@ function displayWord(rows) {
                 row.english_example || "-",
 
             hanifi:
-                row.hanifi_example || "-"
+                row.hanifi_example || "-",
+            meaningId: row.meaning_id
 
         });
 
@@ -181,15 +209,6 @@ function displayWord(rows) {
                     )}
                 </p>
 
-                <p>
-                    <strong>
-                        Rohingya Hanifi Meaning:
-                    </strong>
-                    <br>
-                    ${escapeHTML(
-                        meaning.hanifiMeaning
-                    )}
-                </p>
 
             </div>
 
@@ -270,21 +289,27 @@ function displayWord(rows) {
             </div>
             <p class="pron">
                 UK ${ipaUK}
-                ${audioUkPath ? `<button class="audio-btn" onclick="new Audio('${escapeHTML(audioUkPath)}').play()" aria-label="Listen to British English AI pronunciation" title="British English — Kokoro AI Emma">🔊 UK</button>` : ""}
+                ${audioButton(audioUkPath, "Play UK", "British English — Kokoro AI Emma")}
                 &nbsp; US ${ipaUS}
-                ${audioUsPath ? `<button class="audio-btn" onclick="new Audio('${escapeHTML(audioUsPath)}').play()" aria-label="Listen to American English AI pronunciation" title="American English — Kokoro AI Heart">🔊 US</button>` : ""}
+                ${audioButton(audioUsPath, "Play US", "American English — Kokoro AI Heart")}
             </p>
             <p class="rohingya-line"><span dir="rtl" lang="rhg" class="hanifi-big">${hanifiWord}</span>
             ${latinWord ? `<span class="latin-word">${latinWord}</span>` : ""}
-            ${audioPath ? `<button class="audio-btn" onclick="new Audio('${escapeHTML(audioPath)}').play()" aria-label="Listen to Rohingya pronunciation" title="Rohingya — human native speaker">🔊 Rohingya</button>` : ""}</p>
+            ${audioButton(audioPath, "Play Rohingya", "Rohingya — human native speaker")}</p>
+            <p id="audioStatus" class="audio-status" role="status"></p>
             <ol class="senses">
             ${meanings.map(m => `<li>
                 <p class="definition">${escapeHTML(m.englishDefinition)}</p>
-                <p class="hanifi-meaning" dir="rtl" lang="rhg">${escapeHTML(m.hanifiMeaning)}</p>
+                <p class="meaning-audio"><strong>Definition audio:</strong>
+                    ${audioButton(m.definitionAudioUk, "Play UK", "Definition — British English AI Emma")}
+                    ${audioButton(m.definitionAudioUs, "Play US", "Definition — American English AI Heart")}
+                    ${audioButton(m.definitionAudioRohingya, "Play Rohingya", "Definition — Rohingya human voice")}
+                    ${(!m.definitionAudioUk && !m.definitionAudioUs && !m.definitionAudioRohingya) ? "<span>Not added yet</span>" : ""}
+                </p>
             </li>`).join("")}
             </ol>
             ${examples.length ? `<h3>Examples</h3>` + examples.map(e =>
-                `<p class="example">“${escapeHTML(e.english)}”<br><span dir="rtl" lang="rhg">${escapeHTML(e.hanifi)}</span></p>`).join("") : ""}
+                `<p class="example">“${escapeHTML(e.english)}”<br><span dir="rtl" lang="rhg">${escapeHTML(e.hanifi)}</span><br><strong>Example audio:</strong> ${(() => { const m = meanings.find(x => x.id === e.meaningId) || {}; return audioButton(m.exampleAudioUk, "Play UK", "Example — British English AI Emma") + audioButton(m.exampleAudioUs, "Play US", "Example — American English AI Heart") + audioButton(m.exampleAudioRohingya, "Play Rohingya", "Example — Rohingya human voice") + ((!m.exampleAudioUk && !m.exampleAudioUs && !m.exampleAudioRohingya) ? "<span>Not added yet</span>" : ""); })()}</p>`).join("") : ""}
             ${imagePath ? `<img class="entry-image" src="${escapeHTML(imagePath)}" alt="${englishWord}">` : ""}
             ${synonyms ? `<p class="synonyms"><strong>Synonyms:</strong> ${synonyms}</p>` : ""}
             ${antonyms ? `<p class="synonyms"><strong>Antonyms:</strong> ${antonyms}</p>` : ""}
@@ -293,6 +318,7 @@ function displayWord(rows) {
             ${wordForms ? `<p class="synonyms"><strong>Word forms:</strong> ${wordForms}</p>` : ""}
         </article>
     `;
+    bindAudioButtons(result);
 
 }
 

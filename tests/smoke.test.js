@@ -140,8 +140,18 @@ test("audio upload expands legacy language enum for UK and US voices", () => {
     const fs = require("node:fs");
     const path = require("node:path");
     const controller = fs.readFileSync(
-        path.join(__dirname, "../server/admin/media.controller.js"), "utf8");
+        path.join(__dirname, "../server/models/audio-columns.js"), "utf8");
     assert.match(controller, /english_uk/);
     assert.match(controller, /english_us/);
     assert.match(controller, /ALTER TABLE audio MODIFY language/);
+});
+
+test("definition and example audio are supported without Rohingya definition field", async () => {
+    const fs = require("node:fs"); const path = require("node:path");
+    const admin = fs.readFileSync(path.join(__dirname, "../admin/dictionary.html"), "utf8");
+    const client = fs.readFileSync(path.join(__dirname, "../client/script.js"), "utf8");
+    assert.match(admin, /Definition audio/); assert.match(admin, /Example audio/);
+    assert.doesNotMatch(admin, /Rohingya Hanifi Meaning/);
+    assert.match(client, /Definition audio:/); assert.match(client, /Example audio:/);
+    assert.match(client, /Play Rohingya/);
 });
