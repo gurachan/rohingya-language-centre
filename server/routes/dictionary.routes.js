@@ -6,6 +6,8 @@ const dictionaryController = require("../controllers/dictionary.controller");
 const mediaController = require("../admin/media.controller");
 
 
+router.get("/site-settings", dictionaryController.siteSettings);
+
 router.get("/suggest", dictionaryController.suggest);
 
 router.get("/word-of-the-day", dictionaryController.wordOfTheDay);

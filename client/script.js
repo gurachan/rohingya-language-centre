@@ -1,3 +1,25 @@
+// Site settings from Admin > Settings: announcement banner, site name, contact email.
+document.addEventListener("DOMContentLoaded", async () => {
+    try {
+        const res = await fetch("/api/v1/dictionary/site-settings");
+        const data = await res.json();
+        const s = data.settings || {};
+        if (s.announcement) {
+            const banner = document.createElement("div");
+            banner.className = "announcement-banner";
+            banner.setAttribute("role", "status");
+            banner.textContent = s.announcement;
+            banner.style.cssText = "background:#7a5b00;color:#fff;text-align:center;padding:10px 16px;font-weight:600";
+            document.body.prepend(banner);
+        }
+        if (s.site_name) document.querySelectorAll("[data-site-name]").forEach(el => el.textContent = s.site_name);
+        if (s.contact_email) document.querySelectorAll("[data-contact-email]").forEach(el => {
+            el.textContent = s.contact_email;
+            if (el.tagName === "A") el.href = "mailto:" + s.contact_email;
+        });
+    } catch (e) { /* site works without settings */ }
+});
+
 // ===========================================
 // Rohingya Language Centre
 // Public Dictionary Engine v3.1

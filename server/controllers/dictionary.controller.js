@@ -126,9 +126,24 @@ async function browse(req, res) {
     }
 }
 
+
+const db = require("../config/database");
+
+// Public site settings wired from Admin > Settings.
+async function siteSettings(req, res) {
+    const settings = { site_name: "Rohingya Language Centre", contact_email: "", announcement: "" };
+    try {
+        const [rows] = await db.query(
+            "SELECT setting_key, setting_value FROM settings WHERE setting_key IN ('site_name','contact_email','announcement')");
+        rows.forEach(r => { if (r.setting_value) settings[r.setting_key] = r.setting_value; });
+    } catch (e) { /* defaults */ }
+    return res.json({ success: true, settings });
+}
+
 module.exports = {
     searchWord,
     suggest,
     wordOfTheDay,
-    browse
+    browse,
+    siteSettings
 };
