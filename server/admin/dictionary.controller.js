@@ -151,7 +151,7 @@ async function addDictionary(req, res) {
                     ipa_uk,
                     ipa_us,
                     category_id,
-                    status
+                    status: "draft"
                 }
             );
 
@@ -304,6 +304,14 @@ async function updateDictionary(req, res) {
             });
         }
 
+        if (status !== existingWord.status) {
+            await connection.rollback();
+            return res.status(409).json({
+                success: false,
+                message: "Status changes use the review workflow buttons: Submit for review, then a different reviewer publishes."
+            });
+        }
+
         // ----------------------------------------------------
         // Preserve the existing Rohingya Hanifi word when
         // the frontend does not send that field.
@@ -384,6 +392,7 @@ async function updateDictionary(req, res) {
 
         await connection.commit();
 
+        try { await ensureWorkflowColumns(); await db.query("UPDATE dictionary_words SET last_edited_by = ? WHERE id = ?", [req.user.id, wordId]); } catch (e) {}
         await recordHistory(wordId, req.user, "word_updated",
             `Word updated: ${english_word} (${status})`);
 
@@ -771,6 +780,74 @@ async function bulkCreateDrafts(req, res) {
         message:`Created ${created.length} drafts, skipped ${skipped.length} existing, failed ${failed.length}.` });
 }
 
+
+// Review workflow columns, added on demand for existing databases.
+let workflowReady = null;
+function ensureWorkflowColumns() {
+    if (!workflowReady) {
+        workflowReady = (async () => {
+            for (const col of ["submitted_by INT NULL","submitted_at TIMESTAMP NULL",
+                "last_edited_by INT NULL","published_by INT NULL","published_at TIMESTAMP NULL"]) {
+                try { await db.query(`ALTER TABLE dictionary_words ADD COLUMN ${col}`); }
+                catch (e) { if (!/Duplicate column/i.test(e.message)) throw e; }
+            }
+        })().catch(e => { workflowReady = null; throw e; });
+    }
+    return workflowReady;
+}
+
+// draft -> pending_review (submit) -> published (different reviewer).
+// Owner may override the different-reviewer rule only with override:true,
+// which is recorded in history.
+async function transitionWord(req, res) {
+    const wordId = Number(req.params.wordId);
+    const action = String((req.body || {}).action || "");
+    const override = (req.body || {}).override === true;
+    if (!wordId || !["submit","publish","return_to_draft","archive"].includes(action)) {
+        return res.status(400).json({ success:false, message:"Valid word and action (submit, publish, return_to_draft, archive) are required." });
+    }
+    try {
+        await ensureWorkflowColumns();
+        const [rows] = await db.query(
+            "SELECT id, english_word, status, submitted_by, last_edited_by, created_by FROM dictionary_words WHERE id = ? LIMIT 1", [wordId]);
+        if (!rows.length) return res.status(404).json({ success:false, message:"Dictionary word not found." });
+        const word = rows[0];
+        if (action === "submit") {
+            if (word.status !== "draft") return res.status(409).json({ success:false, message:`Only a draft can be submitted for review (current: ${word.status}).` });
+            await db.query("UPDATE dictionary_words SET status='pending_review', submitted_by=?, submitted_at=NOW() WHERE id=?", [req.user.id, wordId]);
+            await recordHistory(wordId, req.user, "submitted_for_review", `Submitted for review: ${word.english_word}`);
+            return res.json({ success:true, status:"pending_review", message:"Submitted for review. A different team member must publish it." });
+        }
+        if (action === "return_to_draft") {
+            if (word.status !== "pending_review") return res.status(409).json({ success:false, message:"Only a word pending review can be returned to draft." });
+            await db.query("UPDATE dictionary_words SET status='draft' WHERE id=?", [wordId]);
+            await recordHistory(wordId, req.user, "returned_to_draft", `Returned to draft: ${word.english_word}`);
+            return res.json({ success:true, status:"draft", message:"Returned to draft." });
+        }
+        if (action === "archive") {
+            await db.query("UPDATE dictionary_words SET status='archived' WHERE id=?", [wordId]);
+            await recordHistory(wordId, req.user, "archived", `Archived: ${word.english_word}`);
+            return res.json({ success:true, status:"archived", message:"Archived." });
+        }
+        // publish
+        if (word.status !== "pending_review") {
+            return res.status(409).json({ success:false, message:"Only a word pending review can be published. Submit it for review first." });
+        }
+        const samePerson = [word.submitted_by, word.last_edited_by].filter(Boolean).includes(req.user.id);
+        if (samePerson && !(override && req.user.role === "owner")) {
+            return res.status(403).json({ success:false, code:"same_reviewer",
+                message:"You submitted or last edited this word, so a different reviewer must publish it. The owner may override explicitly." });
+        }
+        await db.query("UPDATE dictionary_words SET status='published', published_by=?, published_at=NOW() WHERE id=?", [req.user.id, wordId]);
+        await recordHistory(wordId, req.user, samePerson ? "published_owner_override" : "published",
+            samePerson ? `Published by owner override (same submitter/editor): ${word.english_word}` : `Published after review: ${word.english_word}`);
+        return res.json({ success:true, status:"published", message: samePerson ? "Published with owner override (recorded in history)." : "Published." });
+    } catch (error) {
+        console.error("TRANSITION ERROR:", error);
+        return res.status(500).json({ success:false, message:"Failed to change word status." });
+    }
+}
+
 module.exports = {
     updateMeaning,
     getAllWords,
@@ -780,5 +857,7 @@ module.exports = {
     addMeaning,
     getMeanings,
     searchDictionary,
-    bulkCreateDrafts
+    bulkCreateDrafts,
+    transitionWord,
+    ensureWorkflowColumns
 };

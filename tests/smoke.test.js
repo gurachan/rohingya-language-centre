@@ -234,3 +234,15 @@ test("admin dictionary export is owner/super_admin only and excludes blobs", () 
     assert.doesNotMatch(controller.split("exportDictionary")[1], /SELECT[^"]*file_data/);
     assert.match(fs.readFileSync("admin/settings.html","utf8"), /exportButton/);
 });
+
+test("review workflow enforces different publisher with owner override", () => {
+    const fs = require("fs");
+    const c = fs.readFileSync("server/admin/dictionary.controller.js","utf8");
+    const r = fs.readFileSync("server/admin/dictionary.routes.js","utf8");
+    assert.match(c, /transitionWord/);
+    assert.match(c, /same_reviewer|different reviewer/);
+    assert.match(c, /published_owner_override/);
+    assert.match(c, /status !== existingWord\.status/);
+    assert.match(r, /transition/);
+    assert.match(fs.readFileSync("admin/dictionary.html","utf8"), /submitReview/);
+});
