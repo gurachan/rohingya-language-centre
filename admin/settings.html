@@ -30,6 +30,12 @@
 <button id="saveSettings" type="button">Save Settings</button>
 <p id="settingsMessage" class="form-message"></p>
 </div>
+<div class="editor-card">
+<h2>Backup / Export</h2>
+<p>Download the full dictionary as JSON: words, meanings, examples, relationships, and media metadata (audio/image files themselves are not included). Owner and Super Admin only.</p>
+<button id="exportButton" type="button">Download dictionary backup (JSON)</button>
+<p id="exportMessage" class="form-message"></p>
+</div>
 </main></div>
 <script>
 const token = (localStorage.getItem("rlcms_token") || sessionStorage.getItem("rlcms_token"));
@@ -69,5 +75,19 @@ document.getElementById("saveSettings").onclick = async () => {
   } catch (e) { msg.textContent = e.message; }
 };
 
+document.getElementById("exportButton").onclick = async () => {
+  const msg = document.getElementById("exportMessage");
+  msg.textContent = "Preparing backup...";
+  try {
+    const res = await fetch("/api/v1/admin/export", { headers: { "Authorization": "Bearer " + token } });
+    if (!res.ok) throw new Error("Export failed (" + res.status + ").");
+    const blob = await res.blob();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "rlc-dictionary-backup-" + new Date().toISOString().slice(0,10) + ".json";
+    a.click(); URL.revokeObjectURL(a.href);
+    msg.textContent = "Backup downloaded.";
+  } catch (e) { msg.textContent = e.message; }
+};
 </script>
 <script src="admin.js"></script></body></html>

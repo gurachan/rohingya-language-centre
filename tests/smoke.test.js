@@ -224,3 +224,13 @@ test("privacy and terms pages exist and are linked", () => {
     assert.match(fs.readFileSync("client/index.html","utf8"), /privacy\.html/);
     assert.match(fs.readFileSync("client/sitemap.xml","utf8"), /terms\.html/);
 });
+
+test("admin dictionary export is owner/super_admin only and excludes blobs", () => {
+    const fs = require("fs");
+    const routes = fs.readFileSync("server/admin/admin.routes.js","utf8");
+    const controller = fs.readFileSync("server/admin/admin.controller.js","utf8");
+    assert.match(routes, /router\.get\("\/export", managers/);
+    assert.match(controller, /exportDictionary/);
+    assert.doesNotMatch(controller.split("exportDictionary")[1], /SELECT[^"]*file_data/);
+    assert.match(fs.readFileSync("admin/settings.html","utf8"), /exportButton/);
+});
