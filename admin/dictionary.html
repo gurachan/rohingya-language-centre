@@ -355,6 +355,16 @@
             </select>
 
 
+            <div class="editor-card" id="workflowCard">
+                <strong>Review workflow:</strong>
+                <span id="workflowBadge" class="dictionary-word-status">draft</span>
+                <p>Draft → Submit for review → a <em>different</em> reviewer publishes. The owner may override, recorded in History.</p>
+                <button type="button" id="submitReview">Submit for review</button>
+                <button type="button" id="publishWord">Publish (reviewer)</button>
+                <button type="button" id="returnDraft">Return to draft</button>
+                <p id="workflowMessage" role="status"></p>
+            </div>
+
             <!-- Save General -->
 
             <button

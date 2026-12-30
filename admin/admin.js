@@ -2014,6 +2014,8 @@ async function selectDictionaryWord(
 
     }
 
+    const wfBadge = document.getElementById("workflowBadge");
+    if (wfBadge) { const s = word.status || "draft"; wfBadge.textContent = s.replace(/_/g, " "); wfBadge.className = "dictionary-word-status status-" + s.replace(/_/g, "-"); }
     const currentWordDisplay =
         document.getElementById(
             "currentWordDisplay"
@@ -3237,4 +3239,38 @@ async function bulkUploadAudio() {
 document.addEventListener("DOMContentLoaded", () => {
     const btn = document.getElementById("bulkAudioButton");
     if (btn) btn.addEventListener("click", bulkUploadAudio);
+});
+
+// Review workflow buttons
+async function workflowTransition(action) {
+    const msg = document.getElementById("workflowMessage");
+    if (!currentWordId) { if (msg) msg.textContent = "Select a word first."; return; }
+    let override = false;
+    try {
+        let data = await apiRequest(`${DICTIONARY_API}/${currentWordId}/transition`,
+            { method: "POST", body: JSON.stringify({ action }) });
+        if (msg) msg.textContent = data.message || "Done.";
+        const badge = document.getElementById("workflowBadge");
+        if (badge && data.status) { badge.textContent = data.status.replace(/_/g, " "); badge.className = "dictionary-word-status status-" + data.status.replace(/_/g, "-"); }
+        const sel = document.getElementById("status"); if (sel && data.status) sel.value = data.status;
+        if (typeof loadDictionaryWords === "function") loadDictionaryWords();
+    } catch (e) {
+        if (action === "publish" && /different reviewer/i.test(e.message) &&
+            confirm(e.message + "\n\nOwner override? This will be recorded in History.")) {
+            try {
+                const data = await apiRequest(`${DICTIONARY_API}/${currentWordId}/transition`,
+                    { method: "POST", body: JSON.stringify({ action, override: true }) });
+                if (msg) msg.textContent = data.message;
+                const sel = document.getElementById("status"); if (sel) sel.value = "published";
+                const badge = document.getElementById("workflowBadge"); if (badge) badge.textContent = "published";
+                if (typeof loadDictionaryWords === "function") loadDictionaryWords();
+                return;
+            } catch (e2) { if (msg) msg.textContent = e2.message; return; }
+        }
+        if (msg) msg.textContent = e.message;
+    }
+}
+document.addEventListener("DOMContentLoaded", () => {
+    const bind = (id, action) => { const el = document.getElementById(id); if (el) el.onclick = () => workflowTransition(action); };
+    bind("submitReview", "submit"); bind("publishWord", "publish"); bind("returnDraft", "return_to_draft");
 });

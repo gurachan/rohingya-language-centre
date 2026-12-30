@@ -193,6 +193,12 @@ router.delete(
 
 router.get("/:wordId/history", getHistory);
 
+router.post(
+    "/:wordId/transition",
+    authorize("owner","super_admin","dictionary_manager","dictionary_editor","reviewer"),
+    dictionaryController.transitionWord
+);
+
 
 // ==========================================
 // Export
