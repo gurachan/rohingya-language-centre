@@ -140,6 +140,8 @@ function displayWord(rows) {
                 englishDefinition:
                     row.english_definition || "-",
 
+                hanifiMeaning: row.hanifi_meaning || "",
+                latinMeaning: row.latin_meaning || "",
                 definitionAudioUk: row.definition_audio_uk_path || "",
                 definitionAudioUs: row.definition_audio_us_path || "",
                 definitionAudioRohingya: row.definition_audio_rohingya_path || "",
@@ -293,13 +295,12 @@ function displayWord(rows) {
                 &nbsp; US ${ipaUS}
                 ${audioButton(audioUsPath, "Play US", "American English — Kokoro AI Heart")}
             </p>
-            <p class="rohingya-line"><span dir="rtl" lang="rhg" class="hanifi-big">${hanifiWord}</span>
-            ${latinWord ? `<span class="latin-word">${latinWord}</span>` : ""}
-            ${audioButton(audioPath, "Play Rohingya", "Rohingya — human native speaker")}</p>
+            <p class="rohingya-line">${audioButton(audioPath, "Play Rohingya", "Rohingya — human native speaker")}</p>
             <p id="audioStatus" class="audio-status" role="status"></p>
             <ol class="senses">
             ${meanings.map(m => `<li>
                 <p class="definition">${escapeHTML(m.englishDefinition)}</p>
+                <p class="rohingya-meaning"><span dir="rtl" lang="rhg" class="hanifi-big">${escapeHTML(m.hanifiMeaning)}</span>${m.latinMeaning ? ` <span class="latin-word">${escapeHTML(m.latinMeaning)}</span>` : ""}</p>
                 <p class="meaning-audio"><strong>Definition audio:</strong>
                     ${audioButton(m.definitionAudioUk, "Play UK", "Definition — British English AI Emma")}
                     ${audioButton(m.definitionAudioUs, "Play US", "Definition — American English AI Heart")}

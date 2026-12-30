@@ -151,7 +151,7 @@ test("definition and example audio are supported without Rohingya definition fie
     const admin = fs.readFileSync(path.join(__dirname, "../admin/dictionary.html"), "utf8");
     const client = fs.readFileSync(path.join(__dirname, "../client/script.js"), "utf8");
     assert.match(admin, /Definition audio/); assert.match(admin, /Example audio/);
-    assert.doesNotMatch(admin, /Rohingya Hanifi Meaning/);
+    assert.doesNotMatch(admin, /id="hanifiWord"/); assert.doesNotMatch(admin, /id="latinWord"/); assert.match(admin, /Rohingya Meaning \(Latin\)/);
     assert.match(client, /Definition audio:/); assert.match(client, /Example audio:/);
     assert.match(client, /Play Rohingya/);
 });

@@ -441,6 +441,7 @@ async function addMeaning(req, res) {
         part_of_speech,
         english_definition,
         hanifi_meaning,
+        latin_meaning,
         examples
     } = req.body;
 
@@ -517,7 +518,8 @@ async function addMeaning(req, res) {
                     english_definition
                 ).trim(),
 
-            hanifi_meaning: "",
+            hanifi_meaning: String(hanifi_meaning || "").trim(),
+            latin_meaning: String(latin_meaning || "").trim(),
 
             examples:
                 Array.isArray(examples)
@@ -684,7 +686,7 @@ async function searchDictionary(req, res) {
 
 async function updateMeaning(req, res) {
     const meaningId = Number(req.params.meaningId);
-    const { meaning_order, part_of_speech, english_definition, hanifi_meaning } = req.body;
+    const { meaning_order, part_of_speech, english_definition, hanifi_meaning, latin_meaning } = req.body;
     if (!meaningId || !part_of_speech || !english_definition) {
         return res.status(400).json({ success:false, message:"Meaning fields are required." });
     }
@@ -693,7 +695,8 @@ async function updateMeaning(req, res) {
         const rows = await meaningModel.updateMeaning(connection, meaningId, {
             meaning_order, part_of_speech,
             english_definition: String(english_definition).trim(),
-            hanifi_meaning: ""
+            hanifi_meaning: String(hanifi_meaning || "").trim(),
+            latin_meaning: String(latin_meaning || "").trim()
         });
         if (!rows) return res.status(404).json({ success:false, message:"Meaning not found." });
         await recordHistory(Number(req.params.wordId), req.user, "meaning_updated",

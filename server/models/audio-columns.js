@@ -10,6 +10,7 @@ function ensureAudioColumns() {
                 ["images", "caption", "VARCHAR(500) NULL"],
                 ["images", "credit", "VARCHAR(500) NULL"],
                 ["audio", "meaning_id", "INT NULL"],
+                ["dictionary_meanings", "latin_meaning", "VARCHAR(255) NULL"],
                 ["audio", "audio_type", "VARCHAR(30) NOT NULL DEFAULT 'word'"],
                 ["audio", "file_name", "VARCHAR(255) NULL"],
                 ["audio", "mime_type", "VARCHAR(100) NULL"],
