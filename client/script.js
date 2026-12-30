@@ -307,13 +307,12 @@ function displayWord(rows) {
                 ${audioButton(audioUkPath, "Play UK", "British English — Kokoro AI Emma")}
                 &nbsp; US ${ipaUS}
                 ${audioButton(audioUsPath, "Play US", "American English — Kokoro AI Heart")}
-                ${audioButton(audioPath, "Play Rohingya", "Rohingya — human native speaker")}
             </p>
             <p id="audioStatus" class="audio-status" role="status"></p>
             <ol class="senses">
             ${uniqueMeanings.map(m => `<li>
                 <p class="definition">${escapeHTML(m.englishDefinition)} ${audioButton(m.definitionAudioUk, "Play UK", "Definition — British English AI Emma")} ${audioButton(m.definitionAudioUs, "Play US", "Definition — American English AI Heart")} ${audioButton(m.definitionAudioRohingya, "Play Rohingya", "Definition — Rohingya human voice")}</p>
-                <p class="rohingya-meaning"><strong>Rohingya meaning:</strong> <span dir="rtl" lang="rhg" class="hanifi-big">${escapeHTML(m.hanifiMeaning)}</span> <span class="latin-word">${escapeHTML(m.latinMeaning)}</span></p>
+                <p class="rohingya-meaning"><strong>Rohingya meaning:</strong> <span dir="rtl" lang="rhg" class="hanifi-big">${escapeHTML(m.hanifiMeaning)}</span> <span class="latin-word">${escapeHTML(m.latinMeaning)}</span> ${audioButton(audioPath, "Play Rohingya", "Rohingya — human native speaker")}</p>
             </li>`).join("")}
             </ol>
             ${uniqueExamples.length ? `<h3>Examples</h3>` + uniqueExamples.map(e => { const m = uniqueMeanings.find(x => x.id === e.meaningId) || uniqueMeanings[0] || {}; return `<div class="example"><p><strong>English:</strong> “${escapeHTML(e.english)}” ${audioButton(m.exampleAudioUk, "Play UK", "Example — British English AI Emma")} ${audioButton(m.exampleAudioUs, "Play US", "Example — American English AI Heart")}</p><p><strong>Rohingya:</strong> <span dir="rtl" lang="rhg">${escapeHTML(e.hanifi)}</span> ${audioButton(m.exampleAudioRohingya, "Play Rohingya", "Example — Rohingya human voice")}</p></div>`; }).join("") : ""}
