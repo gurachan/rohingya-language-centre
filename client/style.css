@@ -454,7 +454,8 @@ footer p{
 .entry-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
 .headword{font-size:2.4rem;margin:0;color:#7a1f1f}
 .pos{font-style:italic;color:#555}
-.audio-btn{font-size:1.2rem;border:1px solid #ccc;border-radius:50%;width:42px;height:42px;cursor:pointer;background:#fff}
+.audio-btn{font-size:.95rem;font-weight:700;border:1px solid #b7d8c2;border-radius:999px;min-height:38px;padding:6px 12px;cursor:pointer;background:#eef8f1;color:#14532d;vertical-align:middle}
+.audio-btn:hover{background:#dff2e5}
 .pron{color:#444;font-size:1.05rem}
 .rohingya-line{display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
 .hanifi-big{font-size:2rem}

@@ -21,6 +21,8 @@ async function findWord(word) {
             e.english_example,
             e.hanifi_example,
             (SELECT audio_path FROM audio WHERE word_id = dw.id AND language='rohingya_hanifi' LIMIT 1) AS audio_path,
+            (SELECT audio_path FROM audio WHERE word_id = dw.id AND language='english_uk' LIMIT 1) AS audio_uk_path,
+            (SELECT audio_path FROM audio WHERE word_id = dw.id AND language='english_us' LIMIT 1) AS audio_us_path,
             (SELECT GROUP_CONCAT(synonym SEPARATOR ', ') FROM synonyms WHERE word_id = dw.id) AS synonyms,
             (SELECT GROUP_CONCAT(antonym SEPARATOR ', ') FROM antonyms WHERE word_id = dw.id) AS antonyms,
             (SELECT GROUP_CONCAT(related_word SEPARATOR ', ') FROM related_words WHERE word_id = dw.id) AS related_words,

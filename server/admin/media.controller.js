@@ -117,10 +117,17 @@ async function addMedia(req, res) {
         if (approxBytes > MAX_AUDIO_BYTES) {
             return res.status(413).json({ success: false, message: "Audio is too large. Maximum 3 MB." });
         }
-        if (!req.body.consent) {
+        const language = String(req.body.language || "rohingya_hanifi");
+        if (!["rohingya_hanifi", "english_uk", "english_us"].includes(language)) {
             return res.status(400).json({
                 success: false,
-                message: "Please confirm the speaker gave consent for this recording."
+                message: "Choose Rohingya human voice, English UK AI Emma, or English US AI Heart."
+            });
+        }
+        if (language === "rohingya_hanifi" && !req.body.consent) {
+            return res.status(400).json({
+                success: false,
+                message: "Please confirm the Rohingya speaker gave consent for this recording."
             });
         }
     }
@@ -153,16 +160,19 @@ async function addMedia(req, res) {
                 [`/api/v1/dictionary/media/image/${insertId}`, insertId]
             );
         } else {
-            const language = req.body.language === "english"
-                ? "english" : "rohingya_hanifi";
+            const language = String(req.body.language || "rohingya_hanifi");
+            const speaker = language === "english_uk"
+                ? "Kokoro AI — Emma (British English)"
+                : language === "english_us"
+                    ? "Kokoro AI — Heart (American English)"
+                    : String(req.body.speaker || "").slice(0, 255) || null;
             const [result] = await db.query(
                 `INSERT INTO audio
                     (word_id, language, audio_path, file_name, mime_type, file_data, speaker, consent)
                  VALUES (?, ?, ?, ?, ?, ?, ?, 1)`,
                 [
                     wordId, language, "pending", fileName, parsed.mimeType,
-                    req.body.data_url,
-                    String(req.body.speaker || "").slice(0, 255) || null
+                    req.body.data_url, speaker
                 ]
             );
             insertId = result.insertId;

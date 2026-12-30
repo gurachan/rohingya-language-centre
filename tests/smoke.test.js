@@ -115,3 +115,22 @@ test("dictionary editor has a professional layout", async () => {
     assert.match(css, /\.dictionary-word-item\s*\{/);
     assert.match(css, /\.part-of-speech-pill\s*\{/);
 });
+
+test("dictionary audio uses Rohingya human and Kokoro English voices", async () => {
+    const page = await (await fetch(base + "/admin/dictionary.html")).text();
+    assert.match(page, /Rohingya — human native speaker/);
+    assert.match(page, /value="english_uk">English UK — Kokoro AI Emma/);
+    assert.match(page, /value="english_us">English US — Kokoro AI Heart/);
+    assert.match(page, /id="audioVoiceHelp"/);
+
+    const adminJs = await (await fetch(base + "/admin/admin.js")).text();
+    assert.match(adminJs, /Emma \(British\)/);
+    assert.match(adminJs, /Heart \(American\)/);
+
+    const publicJs = await (await fetch(base + "/script.js")).text();
+    assert.match(publicJs, /audio_uk_path/);
+    assert.match(publicJs, /audio_us_path/);
+    assert.match(publicJs, /British English — Kokoro AI Emma/);
+    assert.match(publicJs, /American English — Kokoro AI Heart/);
+    assert.match(publicJs, /Rohingya — human native speaker/);
+});
