@@ -8,63 +8,12 @@
 
 const db = require("../config/database");
 const { recordHistory } = require("./history");
+const { ensureAudioColumns } = require("../models/audio-columns");
 
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const MAX_AUDIO_BYTES = 3 * 1024 * 1024;
 
-let columnsReady = null;
-
-function ensureMediaColumns() {
-    if (!columnsReady) {
-        columnsReady = (async () => {
-            const additions = [
-                ["images", "file_name", "VARCHAR(255) NULL"],
-                ["images", "mime_type", "VARCHAR(100) NULL"],
-                ["images", "file_data", "LONGTEXT NULL"],
-                ["images", "caption", "VARCHAR(500) NULL"],
-                ["images", "credit", "VARCHAR(500) NULL"],
-                ["audio", "file_name", "VARCHAR(255) NULL"],
-                ["audio", "mime_type", "VARCHAR(100) NULL"],
-                ["audio", "file_data", "LONGTEXT NULL"],
-                ["audio", "speaker", "VARCHAR(255) NULL"],
-                ["audio", "consent", "TINYINT(1) NOT NULL DEFAULT 0"]
-            ];
-            for (const [table, column, definition] of additions) {
-                const [rows] = await db.query(
-                    `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
-                     WHERE TABLE_SCHEMA = DATABASE()
-                       AND TABLE_NAME = ? AND COLUMN_NAME = ?`,
-                    [table, column]
-                );
-                if (rows.length === 0) {
-                    await db.query(
-                        `ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`
-                    );
-                }
-            }
-            // Older databases only allow english/rohingya_hanifi.
-            // Expand the enum for the approved UK/US Kokoro voices.
-            const [languageRows] = await db.query(
-                `SELECT COLUMN_TYPE FROM INFORMATION_SCHEMA.COLUMNS
-                 WHERE TABLE_SCHEMA = DATABASE()
-                   AND TABLE_NAME = 'audio' AND COLUMN_NAME = 'language'`
-            );
-            const languageType = String(languageRows[0]?.COLUMN_TYPE || "");
-            if (!languageType.includes("'english_uk'") ||
-                !languageType.includes("'english_us'")) {
-                await db.query(
-                    `ALTER TABLE audio MODIFY language
-                     ENUM('english', 'english_uk', 'english_us', 'rohingya_hanifi')
-                     NOT NULL`
-                );
-            }
-        })().catch((error) => {
-            columnsReady = null;
-            throw error;
-        });
-    }
-    return columnsReady;
-}
+const ensureMediaColumns = ensureAudioColumns;
 
 function parseDataUrl(dataUrl) {
     const match = /^data:([^;,]+);base64,([A-Za-z0-9+/=]+)$/.exec(
@@ -95,7 +44,7 @@ async function listMedia(req, res) {
             [wordId]
         );
         const [audio] = await db.query(
-            `SELECT id, word_id, language, audio_path, file_name, mime_type, speaker, consent, created_at
+            `SELECT id, word_id, meaning_id, audio_type, language, audio_path, file_name, mime_type, speaker, consent, created_at
              FROM audio WHERE word_id = ? ORDER BY id ASC`,
             [wordId]
         );
@@ -140,6 +89,13 @@ async function addMedia(req, res) {
                 message: "Choose Rohingya human voice, English UK AI Emma, or English US AI Heart."
             });
         }
+        const audioType = String(req.body.audio_type || "word");
+        if (!["word", "definition", "example"].includes(audioType)) {
+            return res.status(400).json({ success: false, message: "Choose Word, Definition, or Example audio." });
+        }
+        if (audioType !== "word" && !Number(req.body.meaning_id)) {
+            return res.status(400).json({ success: false, message: "Choose which meaning this definition/example audio belongs to." });
+        }
         if (language === "rohingya_hanifi" && !req.body.consent) {
             return res.status(400).json({
                 success: false,
@@ -151,6 +107,12 @@ async function addMedia(req, res) {
     try {
         await ensureMediaColumns();
         const word = await wordExists(wordId);
+        if (kind === "audio" && String(req.body.audio_type || "word") !== "word") {
+            const [meanings] = await db.query(
+                "SELECT id FROM dictionary_meanings WHERE id = ? AND word_id = ? LIMIT 1",
+                [Number(req.body.meaning_id), wordId]);
+            if (!meanings.length) return res.status(400).json({ success: false, message: "That meaning does not belong to this word." });
+        }
         if (!word) {
             return res.status(404).json({ success: false, message: "Dictionary word not found." });
         }
@@ -184,10 +146,13 @@ async function addMedia(req, res) {
                     : String(req.body.speaker || "").slice(0, 255) || null;
             const [result] = await db.query(
                 `INSERT INTO audio
-                    (word_id, language, audio_path, file_name, mime_type, file_data, speaker, consent)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, 1)`,
+                    (word_id, meaning_id, audio_type, language, audio_path, file_name, mime_type, file_data, speaker, consent)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
                 [
-                    wordId, language, "pending", fileName, parsed.mimeType,
+                    wordId,
+                    String(req.body.audio_type || "word") === "word" ? null : Number(req.body.meaning_id),
+                    String(req.body.audio_type || "word"),
+                    language, "pending", fileName, parsed.mimeType,
                     req.body.data_url, speaker
                 ]
             );

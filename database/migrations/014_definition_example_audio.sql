@@ -1,0 +1,2 @@
+ALTER TABLE audio ADD COLUMN meaning_id INT NULL;
+ALTER TABLE audio ADD COLUMN audio_type VARCHAR(30) NOT NULL DEFAULT 'word';

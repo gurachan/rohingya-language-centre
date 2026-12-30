@@ -2096,16 +2096,11 @@ async function saveMeaning() {
             "englishDefinition"
         );
 
-    const hanifiMeaningElement =
-        document.getElementById(
-            "hanifiMeaning"
-        );
 
     if (
         !meaningOrderElement ||
         !partOfSpeechElement ||
-        !englishDefinitionElement ||
-        !hanifiMeaningElement
+        !englishDefinitionElement
     ) {
 
         alert(
@@ -2128,9 +2123,6 @@ async function saveMeaning() {
         englishDefinitionElement.value
             .trim();
 
-    const hanifiMeaning =
-        hanifiMeaningElement.value
-            .trim();
 
     if (
         !meaningOrder ||
@@ -2171,18 +2163,6 @@ async function saveMeaning() {
 
     }
 
-    if (!hanifiMeaning) {
-
-        alert(
-            "Please enter the Rohingya Hanifi meaning."
-        );
-
-        hanifiMeaningElement.focus();
-
-        return;
-
-    }
-
     const meaningData = {
 
         meaning_order:
@@ -2194,8 +2174,6 @@ async function saveMeaning() {
         english_definition:
             englishDefinition,
 
-        hanifi_meaning:
-            hanifiMeaning,
 
         examples: (() => {
             const en = document.getElementById("englishExample");
@@ -2394,7 +2372,7 @@ function renderMeanings(
     ) {
 
         list.innerHTML +=
-            '<p class="dashboard-empty">No meanings yet. Choose the part of speech, write the definition and Rohingya translation, then press Save Meaning.</p>';
+            '<p class="dashboard-empty">No meanings yet. Choose the part of speech, write the English definition, then press Save Meaning.</p>';
 
         return;
 
@@ -2425,9 +2403,6 @@ function renderMeanings(
                         <strong>English definition:</strong>
                         ${escapeHtml(meaning.english_definition || "")}
                     </p>
-                    <p class="meaning-hanifi" lang="rhg" dir="rtl">
-                        ${escapeHtml(meaning.hanifi_meaning || "")}
-                    </p>
                 `;
 
             const editBtn = document.createElement("button");
@@ -2439,9 +2414,8 @@ function renderMeanings(
                 document.getElementById("meaningOrder").value = meaning.meaning_order || 1;
                 document.getElementById("meaningPartOfSpeech").value = meaning.part_of_speech || "";
                 document.getElementById("englishDefinition").value = meaning.english_definition || "";
-                document.getElementById("hanifiMeaning").value = meaning.hanifi_meaning || "";
                 document.getElementById("saveMeaning").textContent = "Update Meaning";
-                document.getElementById("hanifiMeaning").focus();
+                document.getElementById("englishDefinition").focus();
             });
             item.appendChild(editBtn);
             list.appendChild(
@@ -2474,10 +2448,6 @@ function clearMeaningForm() {
             "englishDefinition"
         );
 
-    const hanifiMeaning =
-        document.getElementById(
-            "hanifiMeaning"
-        );
 
     if (meaningOrder) {
 
@@ -2500,12 +2470,6 @@ function clearMeaningForm() {
 
     }
 
-    if (hanifiMeaning) {
-
-        hanifiMeaning.value =
-            "";
-
-    }
 
 }
 
@@ -2908,6 +2872,18 @@ async function loadMedia(wordId) {
         const { response, result } = await apiRequest(
             `${DICTIONARY_API}/${wordId}/media`, { method: "GET" });
         if (!response.ok || !result.success) throw new Error(result.message || "Failed to load media.");
+        const meaningSelect = document.getElementById("audioMeaning");
+        if (meaningSelect) {
+            const selected = meaningSelect.value;
+            try {
+                const meaningResult = await apiRequest(`${DICTIONARY_API}/${wordId}/meanings`, { method: "GET" });
+                const meanings = meaningResult.result.meanings || meaningResult.result.data || [];
+                meaningSelect.innerHTML = meanings.length ? meanings.map((m) =>
+                    `<option value="${m.id}">Meaning ${escapeHtml(m.meaning_order)} (${escapeHtml(m.part_of_speech)}): ${escapeHtml(String(m.english_definition || "").slice(0, 70))}</option>`).join("")
+                    : '<option value="">No meanings yet — add a meaning first</option>';
+                if (selected) meaningSelect.value = selected;
+            } catch { meaningSelect.innerHTML = '<option value="">Could not load meanings</option>'; }
+        }
         const imagesEl = document.getElementById("imagesList");
         const audioEl = document.getElementById("audioList");
         if (imagesEl) {
@@ -2934,7 +2910,7 @@ async function loadMedia(wordId) {
                 const card = document.createElement("div");
                 card.className = "media-card";
                 card.innerHTML =
-                    `<p>${escapeHtml(audioVoiceLabel(aud.language))}` +
+                    `<p><strong>${escapeHtml({word:"Word",definition:"Definition",example:"Example"}[aud.audio_type] || "Word")} audio</strong> — ${escapeHtml(audioVoiceLabel(aud.language))}` +
                     `${aud.speaker ? " — " + escapeHtml(aud.speaker) : ""}</p>` +
                     `<audio controls src="${escapeHtml(aud.audio_path)}"></audio>`;
                 const btn = document.createElement("button");
@@ -2964,6 +2940,9 @@ async function uploadMedia(kind) {
             fileName = file.name;
         } else {
             const audioLanguage = document.getElementById("audioLanguage").value;
+            if (document.getElementById("audioType").value !== "word" && !document.getElementById("audioMeaning").value) {
+                throw new Error("Choose which meaning this definition/example audio belongs to.");
+            }
             if (audioLanguage === "rohingya_hanifi" &&
                 !document.getElementById("audioConsent").checked) {
                 throw new Error("Please confirm the Rohingya speaker gave consent.");
@@ -2991,6 +2970,8 @@ async function uploadMedia(kind) {
                 credit: document.getElementById("imageCredit").value }
             : { kind, data_url: dataUrl, file_name: fileName,
                 language: document.getElementById("audioLanguage").value,
+                audio_type: document.getElementById("audioType").value,
+                meaning_id: document.getElementById("audioMeaning").value || null,
                 speaker: document.getElementById("audioSpeaker").value,
                 consent: document.getElementById("audioLanguage").value !== "rohingya_hanifi" ||
                     document.getElementById("audioConsent").checked };

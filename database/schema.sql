@@ -365,6 +365,8 @@ CREATE TABLE audio (
     id INT AUTO_INCREMENT PRIMARY KEY,
 
     word_id INT NOT NULL,
+    meaning_id INT NULL,
+    audio_type VARCHAR(30) NOT NULL DEFAULT 'word',
 
     language ENUM(
         'english',
