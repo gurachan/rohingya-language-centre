@@ -40,3 +40,21 @@ test("admin dictionary API requires authentication", async () => {
     const res = await fetch(base + "/api/v1/admin/dictionary/words");
     assert.strictEqual(res.status, 401);
 });
+
+test("lexicon import option and source credit are removed", async () => {
+    for (const path of [
+        "/about.html",
+        "/admin/dashboard.html",
+        "/admin/dictionary.html",
+        "/admin/settings.html"
+    ]) {
+        const res = await fetch(base + path);
+        assert.strictEqual(res.status, 200, path);
+        const text = await res.text();
+        assert.doesNotMatch(text, /Lexicon Import|lexicon\.html/i, path);
+        assert.doesNotMatch(text, /RohingyaLanguage\.org/i, path);
+    }
+
+    const lexiconPage = await fetch(base + "/admin/lexicon.html");
+    assert.strictEqual(lexiconPage.status, 404);
+});
