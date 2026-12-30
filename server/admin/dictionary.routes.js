@@ -64,6 +64,12 @@ router.post(
 // Get One Dictionary Word
 // ==========================================
 
+router.post(
+    "/bulk-drafts",
+    authorize("owner","super_admin","dictionary_manager","dictionary_editor"),
+    dictionaryController.bulkCreateDrafts
+);
+
 router.get(
     "/:wordId",
     dictionaryController.getWord

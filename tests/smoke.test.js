@@ -197,3 +197,14 @@ test("meaning update saves and reloads example sentences", () => {
     assert.match(controller, /examples: Array\.isArray\(examples\)/);
     assert.match(admin, /enEx\.value = meaning\.english_example/);
 });
+
+test("bulk draft import creates serial drafts without Rohingya meaning", () => {
+    const fs = require("fs");
+    const controller = fs.readFileSync("server/admin/dictionary.controller.js", "utf8");
+    const routes = fs.readFileSync("server/admin/dictionary.routes.js", "utf8");
+    const admin = fs.readFileSync("admin/admin.js", "utf8");
+    assert.match(controller, /bulkCreateDrafts/);
+    assert.match(controller, /status:"draft"/);
+    assert.match(routes, /bulk-drafts/);
+    assert.match(admin, /bulkImportDrafts/);
+});

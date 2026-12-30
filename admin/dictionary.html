@@ -117,6 +117,14 @@
             </div>
 
 
+            <div class="bulk-import-panel">
+                <h3>Bulk import drafts from word list</h3>
+                <p>Choose the RLC team batch CSV. Words are added serially as <strong>Draft</strong> with meanings for each part of speech, English example, synonyms, antonyms, derived words and word forms. Rohingya Hanifi/Latin stay blank for the team to fill and check before publishing. Existing words are skipped.</p>
+                <input type="file" id="bulkImportFile" accept=".csv,text/csv">
+                <button type="button" id="bulkImportButton" class="new-word-button">Import drafts</button>
+                <p id="bulkImportMessage" role="status"></p>
+            </div>
+
             <div class="dictionary-search">
                 <span class="dictionary-search-icon" aria-hidden="true">⌕</span>
                 <input

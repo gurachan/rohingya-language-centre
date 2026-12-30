@@ -709,6 +709,68 @@ async function updateMeaning(req, res) {
     } finally { connection.release(); }
 }
 
+// ============================================================
+// BULK CREATE DRAFT WORDS (serial batches from the RLC word list)
+// Skips words that already exist. Rohingya Hanifi/Latin stay blank
+// for the team to fill and check before publishing.
+// ============================================================
+async function bulkCreateDrafts(req, res) {
+    const words = Array.isArray(req.body && req.body.words) ? req.body.words : [];
+    if (!words.length || words.length > 100) {
+        return res.status(400).json({ success:false, message:"Send 1 to 100 words per batch." });
+    }
+    const relTables = { synonyms:["synonyms","synonym"], antonyms:["antonyms","antonym"],
+        related_words:["related_words","related_word"], derived_words:["derived_words","derived_word"],
+        word_forms:["word_forms","word_form"] };
+    const created = [], skipped = [], failed = [];
+    for (const item of words) {
+        const english = String(item.english_word || "").trim();
+        if (!english) continue;
+        const connection = await db.getConnection();
+        try {
+            const [existing] = await connection.query(
+                "SELECT id FROM dictionary_words WHERE LOWER(english_word)=LOWER(?) LIMIT 1", [english]);
+            if (existing.length) { skipped.push(english); connection.release(); continue; }
+            await connection.beginTransaction();
+            const wordId = await dictionaryModel.addWord(connection, {
+                english_word: english, rohingya_hanifi_word:"", rohingya_latin_word:"",
+                ipa_uk: item.ipa_uk || "", ipa_us: item.ipa_us || "",
+                category_id: item.category_id || null, status:"draft" });
+            const meanings = Array.isArray(item.meanings) ? item.meanings : [];
+            let order = 1;
+            for (const m of meanings) {
+                if (!m.part_of_speech || !m.english_definition) continue;
+                await meaningModel.addMeaning(connection, wordId, {
+                    meaning_order: order++, part_of_speech: m.part_of_speech,
+                    english_definition: String(m.english_definition).trim(),
+                    hanifi_meaning:"", latin_meaning:"",
+                    examples: m.english_example ? [{ english_example:String(m.english_example).trim(), hanifi_example:"" }] : []
+                });
+            }
+            for (const [key,[table,column]] of Object.entries(relTables)) {
+                const values = Array.isArray(item[key]) ? item[key] : [];
+                for (const v of values.slice(0,12)) {
+                    const val = String(v||"").trim();
+                    if (!val) continue;
+                    const [dup] = await connection.query(
+                        `SELECT id FROM ${table} WHERE word_id=? AND LOWER(${column})=LOWER(?) LIMIT 1`, [wordId,val]);
+                    if (!dup.length) await connection.query(
+                        `INSERT INTO ${table} (word_id, ${column}) VALUES (?,?)`, [wordId,val]);
+                }
+            }
+            await connection.commit();
+            await recordHistory(wordId, req.user, "word_created", `Draft created by bulk import: ${english}`);
+            created.push(english);
+        } catch (error) {
+            try { await connection.rollback(); } catch(e) {}
+            console.error("BULK DRAFT ERROR", english, error.sqlMessage || error.message);
+            failed.push(english);
+        } finally { connection.release(); }
+    }
+    return res.json({ success:true, created, skipped, failed,
+        message:`Created ${created.length} drafts, skipped ${skipped.length} existing, failed ${failed.length}.` });
+}
+
 module.exports = {
     updateMeaning,
     getAllWords,
@@ -717,5 +779,6 @@ module.exports = {
     updateDictionary,
     addMeaning,
     getMeanings,
-    searchDictionary
+    searchDictionary,
+    bulkCreateDrafts
 };

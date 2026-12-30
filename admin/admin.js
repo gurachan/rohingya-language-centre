@@ -3083,3 +3083,76 @@ async function loadHistory(wordId) {
         el.innerHTML = `<p>${escapeHtml(error.message)}</p>`;
     }
 }
+
+// ============================================================
+// BULK IMPORT DRAFTS FROM RLC WORD-LIST CSV
+// ============================================================
+function parseCsv(text) {
+    const rows = []; let row = [], cell = "", quoted = false;
+    for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (quoted) {
+            if (c === '"') { if (text[i+1] === '"') { cell += '"'; i++; } else quoted = false; }
+            else cell += c;
+        } else if (c === '"') quoted = true;
+        else if (c === ',') { row.push(cell); cell = ""; }
+        else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ""; }
+        else if (c !== '\r') cell += c;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(r => r.some(v => String(v).trim()));
+}
+function firstDefinition(defs) {
+    const text = String(defs || "").trim();
+    const m = text.match(/^1\.\s*([\s\S]*?)(?:\n2\.|$)/);
+    return (m ? m[1] : text).trim();
+}
+function relationList(text, limit) {
+    const first = String(text || "").split("\n")[0].replace(/^\d+\.\s*/, "");
+    return [...new Set(first.split(",").map(v => v.replace(/\s*\([^)]*\)\s*/g, "").trim()).filter(Boolean))].slice(0, limit || 6);
+}
+async function bulkImportDrafts() {
+    const input = document.getElementById("bulkImportFile");
+    const message = document.getElementById("bulkImportMessage");
+    if (!input || !input.files.length) { if (message) message.textContent = "Choose a CSV file first."; return; }
+    if (message) message.textContent = "Importing drafts…";
+    try {
+        const rows = parseCsv(await input.files[0].text());
+        const header = rows[0].map(h => h.trim().toLowerCase());
+        const col = name => header.indexOf(name);
+        const grouped = new Map();
+        for (const r of rows.slice(1)) {
+            const word = (r[col("english word")] || "").trim();
+            if (!word) continue;
+            if (!grouped.has(word.toLowerCase())) grouped.set(word.toLowerCase(), {
+                english_word: word, meanings: [], synonyms: [], antonyms: [],
+                derived_words: [], word_forms: [], related_words: [] });
+            const item = grouped.get(word.toLowerCase());
+            item.meanings.push({
+                part_of_speech: (r[col("part of speech")] || "").trim(),
+                english_definition: firstDefinition(r[col("definitions")]),
+                english_example: col("english example") >= 0 ? (r[col("english example")] || "").trim() : ""
+            });
+            for (const [key, name] of [["synonyms","synonyms"],["antonyms","antonyms"],["derived_words","derived words"],["word_forms","word forms"]]) {
+                for (const v of relationList(r[col(name)])) if (!item[key].includes(v)) item[key].push(v);
+            }
+        }
+        const words = [...grouped.values()];
+        let created = 0, skipped = 0, failed = 0;
+        for (let i = 0; i < words.length; i += 50) {
+            const { response, result } = await apiRequest(`${DICTIONARY_API}/bulk-drafts`, {
+                method: "POST", body: JSON.stringify({ words: words.slice(i, i + 50) }) });
+            if (!response.ok || !result.success) throw new Error(result.message || "Bulk import failed.");
+            created += result.created.length; skipped += result.skipped.length; failed += result.failed.length;
+            if (message) message.textContent = `Importing… created ${created}, skipped ${skipped}, failed ${failed}`;
+        }
+        if (message) message.textContent = `Done. Created ${created} drafts, skipped ${skipped} existing, failed ${failed}. Rohingya Hanifi/Latin are blank for team checking.`;
+        if (typeof loadDictionaryWords === "function") loadDictionaryWords();
+    } catch (error) {
+        if (message) message.textContent = error.message || "Bulk import failed.";
+    }
+}
+document.addEventListener("DOMContentLoaded", () => {
+    const btn = document.getElementById("bulkImportButton");
+    if (btn) btn.addEventListener("click", bulkImportDrafts);
+});
