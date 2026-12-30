@@ -153,5 +153,5 @@ test("definition and example audio are supported without Rohingya definition fie
     assert.match(admin, /Definition audio/); assert.match(admin, /Example audio/);
     assert.doesNotMatch(admin, /id="hanifiWord"/); assert.doesNotMatch(admin, /id="latinWord"/); assert.match(admin, /Rohingya Meaning \(Latin\)/);
     assert.match(client, /Definition audio:/); assert.match(client, /Example audio:/);
-    assert.match(client, /Play Rohingya/);
+    assert.match(client, /Play Rohingya/); assert.match(client, /Rohingya meaning \(Hanifi\)/); assert.match(client, /Rohingya meaning \(Latin\)/); assert.match(client, /not added yet/);
 });

@@ -56,6 +56,10 @@ function audioButton(path, label, title) {
     if (!path) return "";
     return `<button type="button" class="audio-btn" data-audio-src="${escapeHTML(path)}" data-audio-label="${escapeHTML(label)}" aria-label="Play ${escapeHTML(title)}" title="${escapeHTML(title)}">▶ ${escapeHTML(label)}</button>`;
 }
+function audioButtonOrMissing(path, label, title) {
+    return path ? audioButton(path, label, title)
+        : `<button type="button" class="audio-btn" disabled title="${escapeHTML(title)} not added yet">${escapeHTML(label)} — not added yet</button>`;
+}
 function bindAudioButtons(root) {
     root.querySelectorAll("[data-audio-src]").forEach((button) => {
         button.addEventListener("click", async () => {
@@ -295,22 +299,23 @@ function displayWord(rows) {
                 &nbsp; US ${ipaUS}
                 ${audioButton(audioUsPath, "Play US", "American English — Kokoro AI Heart")}
             </p>
-            <p class="rohingya-line">${audioButton(audioPath, "Play Rohingya", "Rohingya — human native speaker")}</p>
+            <p class="rohingya-line"><strong>Rohingya word audio:</strong> ${audioButtonOrMissing(audioPath, "Play Rohingya", "Rohingya — human native speaker")}</p>
             <p id="audioStatus" class="audio-status" role="status"></p>
             <ol class="senses">
             ${meanings.map(m => `<li>
                 <p class="definition">${escapeHTML(m.englishDefinition)}</p>
-                <p class="rohingya-meaning"><span dir="rtl" lang="rhg" class="hanifi-big">${escapeHTML(m.hanifiMeaning)}</span>${m.latinMeaning ? ` <span class="latin-word">${escapeHTML(m.latinMeaning)}</span>` : ""}</p>
+                <p class="rohingya-meaning"><strong>Rohingya meaning (Hanifi):</strong> <span dir="rtl" lang="rhg" class="hanifi-big">${escapeHTML(m.hanifiMeaning)}</span></p>
+                <p class="rohingya-meaning"><strong>Rohingya meaning (Latin):</strong> <span class="latin-word">${escapeHTML(m.latinMeaning)}</span></p>
                 <p class="meaning-audio"><strong>Definition audio:</strong>
                     ${audioButton(m.definitionAudioUk, "Play UK", "Definition — British English AI Emma")}
                     ${audioButton(m.definitionAudioUs, "Play US", "Definition — American English AI Heart")}
-                    ${audioButton(m.definitionAudioRohingya, "Play Rohingya", "Definition — Rohingya human voice")}
+                    ${audioButtonOrMissing(m.definitionAudioRohingya, "Play Rohingya", "Definition — Rohingya human voice")}
                     ${(!m.definitionAudioUk && !m.definitionAudioUs && !m.definitionAudioRohingya) ? "<span>Not added yet</span>" : ""}
                 </p>
             </li>`).join("")}
             </ol>
             ${examples.length ? `<h3>Examples</h3>` + examples.map(e =>
-                `<p class="example">“${escapeHTML(e.english)}”<br><span dir="rtl" lang="rhg">${escapeHTML(e.hanifi)}</span><br><strong>Example audio:</strong> ${(() => { const m = meanings.find(x => x.id === e.meaningId) || {}; return audioButton(m.exampleAudioUk, "Play UK", "Example — British English AI Emma") + audioButton(m.exampleAudioUs, "Play US", "Example — American English AI Heart") + audioButton(m.exampleAudioRohingya, "Play Rohingya", "Example — Rohingya human voice") + ((!m.exampleAudioUk && !m.exampleAudioUs && !m.exampleAudioRohingya) ? "<span>Not added yet</span>" : ""); })()}</p>`).join("") : ""}
+                `<p class="example">“${escapeHTML(e.english)}”<br><span dir="rtl" lang="rhg">${escapeHTML(e.hanifi)}</span><br><strong>Example audio:</strong> ${(() => { const m = meanings.find(x => x.id === e.meaningId) || {}; return audioButton(m.exampleAudioUk, "Play UK", "Example — British English AI Emma") + audioButton(m.exampleAudioUs, "Play US", "Example — American English AI Heart") + audioButtonOrMissing(m.exampleAudioRohingya, "Play Rohingya", "Example — Rohingya human voice") + ((!m.exampleAudioUk && !m.exampleAudioUs && !m.exampleAudioRohingya) ? "<span>Not added yet</span>" : ""); })()}</p>`).join("") : ""}
             ${imagePath ? `<img class="entry-image" src="${escapeHTML(imagePath)}" alt="${englishWord}">` : ""}
             ${synonyms ? `<p class="synonyms"><strong>Synonyms:</strong> ${synonyms}</p>` : ""}
             ${antonyms ? `<p class="synonyms"><strong>Antonyms:</strong> ${antonyms}</p>` : ""}
