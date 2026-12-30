@@ -6,6 +6,7 @@
 // and serverless request size safe: images up to 2 MB, audio up
 // to 3 MB. Pronunciation clips are normally far smaller.
 
+const crypto = require("crypto");
 const db = require("../config/database");
 const { recordHistory } = require("./history");
 const { ensureAudioColumns } = require("../models/audio-columns");
@@ -14,6 +15,49 @@ const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const MAX_AUDIO_BYTES = 3 * 1024 * 1024;
 
 const ensureMediaColumns = ensureAudioColumns;
+
+// Draft media must not be public just because someone guesses its ID.
+// The admin media list receives a short-lived signed preview link;
+// the public dictionary only serves media for published words.
+function previewSecret() {
+    return process.env.JWT_SECRET || "";
+}
+
+function makePreviewToken(kind, mediaId, expiresAt) {
+    const secret = previewSecret();
+    if (!secret) return "";
+    const payload = `${kind}:${mediaId}:${expiresAt}`;
+    const signature = crypto
+        .createHmac("sha256", secret)
+        .update(payload)
+        .digest("base64url");
+    return `${expiresAt}.${signature}`;
+}
+
+function hasValidPreviewToken(kind, mediaId, token) {
+    const secret = previewSecret();
+    const match = /^(\d+)\.([A-Za-z0-9_-]+)$/.exec(String(token || ""));
+    if (!secret || !match) return false;
+    const expiresAt = Number(match[1]);
+    if (!expiresAt || expiresAt < Date.now()) return false;
+    const expected = makePreviewToken(kind, mediaId, expiresAt);
+    const givenBuffer = Buffer.from(String(token));
+    const expectedBuffer = Buffer.from(expected);
+    return givenBuffer.length === expectedBuffer.length &&
+        crypto.timingSafeEqual(givenBuffer, expectedBuffer);
+}
+
+function withPreviewToken(kind, row) {
+    const path = kind === "image" ? row.image_path : row.audio_path;
+    if (!path) return row;
+    const token = makePreviewToken(kind, row.id, Date.now() + 60 * 60 * 1000);
+    if (!token) return row;
+    const separator = path.includes("?") ? "&" : "?";
+    const previewPath = `${path}${separator}preview=${encodeURIComponent(token)}`;
+    return kind === "image"
+        ? { ...row, image_path: previewPath }
+        : { ...row, audio_path: previewPath };
+}
 
 function parseDataUrl(dataUrl) {
     const match = /^data:([^;,]+)(?:;[^,]*)?;base64,([A-Za-z0-9+/=\s]+)$/.exec(
@@ -48,7 +92,12 @@ async function listMedia(req, res) {
              FROM audio WHERE word_id = ? ORDER BY id ASC`,
             [wordId]
         );
-        return res.json({ success: true, wordId, images, audio });
+        return res.json({
+            success: true,
+            wordId,
+            images: images.map((row) => withPreviewToken("image", row)),
+            audio: audio.map((row) => withPreviewToken("audio", row))
+        });
     } catch (error) {
         console.error("LIST MEDIA ERROR:", error);
         return res.status(500).json({ success: false, message: "Failed to load media." });
@@ -205,8 +254,8 @@ async function deleteMedia(req, res) {
     }
 }
 
-// Serves the stored file. Used by the public dictionary for
-// published words and by the admin panel (same URL).
+// Serves the stored file. Public requests only work for published
+// words. The admin panel receives a signed preview link for drafts.
 async function serveMediaFile(req, res) {
     const kind = String(req.params.kind || "");
     const mediaId = Number(req.params.mediaId);
@@ -226,6 +275,13 @@ async function serveMediaFile(req, res) {
         if (rows.length === 0 || !rows[0].file_data) {
             return res.status(404).json({ success: false, message: "Media not found." });
         }
+        const isPublished = rows[0].status === "published";
+        const hasPreview = hasValidPreviewToken(
+            kind, mediaId, req.query.preview
+        );
+        if (!isPublished && !hasPreview) {
+            return res.status(404).json({ success: false, message: "Media not found." });
+        }
         const parsed = parseDataUrl(rows[0].file_data);
         if (!parsed) {
             return res.status(500).json({ success: false, message: "Stored media is invalid." });
@@ -233,7 +289,10 @@ async function serveMediaFile(req, res) {
         const buffer = Buffer.from(parsed.base64, "base64");
         res.setHeader("Content-Type", rows[0].mime_type || parsed.mimeType);
         res.setHeader("Content-Length", buffer.length);
-        res.setHeader("Cache-Control", "public, max-age=86400");
+        res.setHeader(
+            "Cache-Control",
+            isPublished ? "public, max-age=86400" : "private, no-store"
+        );
         return res.send(buffer);
     } catch (error) {
         console.error("SERVE MEDIA ERROR:", error);
@@ -241,4 +300,12 @@ async function serveMediaFile(req, res) {
     }
 }
 
-module.exports = { listMedia, addMedia, deleteMedia, serveMediaFile, ensureMediaColumns };
+module.exports = {
+    listMedia,
+    addMedia,
+    deleteMedia,
+    serveMediaFile,
+    ensureMediaColumns,
+    makePreviewToken,
+    hasValidPreviewToken
+};

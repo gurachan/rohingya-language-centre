@@ -296,11 +296,12 @@ function displayWord(rows) {
     const uniqueExamples = [];
     examples.forEach(e => { const key=e.english+"|"+e.hanifi; if(!uniqueExamples.some(x=>x.key===key)) uniqueExamples.push({...e,key}); });
     result.innerHTML = `
-        <article class="oxford-entry">
+        <article class="dictionary-entry">
             <div class="entry-head">
                 <h2 class="headword">${englishWord}</h2>
                 <span class="pos">${pos}</span>
                 <button class="save-word-btn" onclick="saveWordToAccount(${Number(firstRow.word_id) || 0})">Save word</button>
+                <button class="copy-link-btn" onclick="copyEntryLink()">Copy link</button>
             </div>
             <p class="pron">
                 UK ${ipaUK}
@@ -333,7 +334,7 @@ function displayWord(rows) {
 // Search Dictionary
 // ===========================================
 
-async function searchWord() {
+async function searchWord(term) {
 
     const inputElement =
         document.getElementById("searchInput");
@@ -345,7 +346,9 @@ async function searchWord() {
 
 
     const input =
-        inputElement.value.trim();
+        String(term || inputElement.value).trim();
+
+    inputElement.value = input;
 
 
     if (!input) {
@@ -358,6 +361,12 @@ async function searchWord() {
 
     }
 
+
+    try {
+        const url = new URL(window.location.href);
+        url.searchParams.set("q", input);
+        window.history.replaceState({}, "", url);
+    } catch (e) {}
 
     try {
         const history = JSON.parse(localStorage.getItem("rlc_search_history") || "[]");
@@ -383,6 +392,14 @@ async function searchWord() {
 
         if (response.status === 404) {
 
+            const notFound = await response.json().catch(() => ({}));
+            const suggestions = Array.isArray(notFound.suggestions)
+                ? notFound.suggestions
+                : [];
+            const suggestionButtons = suggestions.map(item =>
+                `<button type="button" data-suggestion="${escapeHTML(item.english_word)}">${escapeHTML(item.english_word)}</button>`
+            ).join("");
+
             displayMessage(`
 
                 <h3>
@@ -394,7 +411,19 @@ async function searchWord() {
                     published in the dictionary yet.
                 </p>
 
+                ${suggestions.length ? `
+                    <div class="did-you-mean">
+                        <p><strong>Did you mean:</strong></p>
+                        ${suggestionButtons}
+                    </div>` : ""}
+
             `);
+
+            document.querySelectorAll("[data-suggestion]").forEach(button => {
+                button.addEventListener("click", () => {
+                    searchWord(button.dataset.suggestion);
+                });
+            });
 
             return;
 
@@ -494,7 +523,7 @@ document.addEventListener(
 
             searchButton.addEventListener(
                 "click",
-                searchWord
+                () => searchWord()
             );
 
         }
@@ -638,3 +667,74 @@ async function saveWordToAccount(wordId) {
         alert("Could not save word. Please try again.");
     }
 }
+
+
+async function copyEntryLink() {
+    try {
+        await navigator.clipboard.writeText(window.location.href);
+        alert("Link copied.");
+    } catch (e) {
+        alert(window.location.href);
+    }
+}
+window.copyEntryLink = copyEntryLink;
+
+async function browseLetter(letter, button) {
+    const results = document.getElementById("browseResults");
+    if (!results) return;
+    document.querySelectorAll("#browseLetters button").forEach(item => {
+        item.classList.toggle("active", item === button);
+    });
+    results.innerHTML = "<p class=\"browse-empty\">Loading published words...</p>";
+    try {
+        const response = await fetch(
+            `/api/v1/dictionary/browse/${encodeURIComponent(letter)}?limit=100`
+        );
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok || !payload.success) {
+            throw new Error(payload.message || "Browse failed.");
+        }
+        const words = Array.isArray(payload.data) ? payload.data : [];
+        if (!words.length) {
+            results.innerHTML =
+                `<p class="browse-empty">No published words under ${escapeHTML(letter.toUpperCase())} yet.</p>`;
+            return;
+        }
+        results.innerHTML = words.map(word => `
+            <button type="button" class="browse-word" data-browse-word="${escapeHTML(word.english_word)}">
+                <strong>${escapeHTML(word.english_word)}</strong>
+                ${word.part_of_speech ? `<span class="browse-pos">${escapeHTML(word.part_of_speech)}</span><br>` : ""}
+                ${word.rohingya_hanifi_word ? `<span dir="rtl" lang="rhg">${escapeHTML(word.rohingya_hanifi_word)}</span> ` : ""}
+                ${word.rohingya_latin_word ? `<em>${escapeHTML(word.rohingya_latin_word)}</em>` : ""}
+            </button>`).join("");
+        results.querySelectorAll("[data-browse-word]").forEach(item => {
+            item.addEventListener("click", () => {
+                searchWord(item.dataset.browseWord);
+                document.getElementById("result")?.scrollIntoView({ behavior: "smooth" });
+            });
+        });
+    } catch (error) {
+        console.error("Dictionary browse error:", error);
+        results.innerHTML =
+            "<p class=\"browse-empty\">Unable to load published words right now.</p>";
+    }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    const letters = document.getElementById("browseLetters");
+    if (letters) {
+        letters.innerHTML = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(letter =>
+            `<button type="button" data-letter="${letter.toLowerCase()}">${letter}</button>`
+        ).join("");
+        letters.querySelectorAll("[data-letter]").forEach(button => {
+            button.addEventListener("click", () => {
+                browseLetter(button.dataset.letter, button);
+            });
+        });
+    }
+
+    const query = new URLSearchParams(window.location.search).get("q");
+    if (query && document.getElementById("searchInput")) {
+        searchWord(query);
+    }
+});

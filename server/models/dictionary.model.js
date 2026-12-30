@@ -99,8 +99,54 @@ async function wordOfTheDay() {
     return rows[day % rows.length];
 }
 
+async function browseWords(letter, limit = 100, offset = 0) {
+    const like = `${letter}%`;
+    const [rows] = await db.query(
+        `SELECT w.id AS word_id, w.english_word, w.rohingya_hanifi_word,
+                w.rohingya_latin_word,
+                (SELECT part_of_speech FROM dictionary_meanings
+                 WHERE word_id = w.id ORDER BY meaning_order ASC LIMIT 1)
+                    AS part_of_speech
+         FROM dictionary_words w
+         WHERE w.status = 'published'
+           AND LOWER(w.english_word) LIKE LOWER(?)
+         ORDER BY w.english_word ASC
+         LIMIT ? OFFSET ?`,
+        [like, limit, offset]
+    );
+    const [countRows] = await db.query(
+        `SELECT COUNT(*) AS total FROM dictionary_words
+         WHERE status = 'published' AND LOWER(english_word) LIKE LOWER(?)`,
+        [like]
+    );
+    return { rows, total: Number(countRows[0].total) || 0 };
+}
+
+async function similarWords(q) {
+    const clean = String(q || "").trim().replace(/[%_\\]/g, "");
+    if (clean.length < 2) return [];
+    const contains = `%${clean}%`;
+    const prefix = `${clean.slice(0, Math.min(3, clean.length))}%`;
+    const [rows] = await db.query(
+        `SELECT english_word, rohingya_hanifi_word, rohingya_latin_word
+         FROM dictionary_words
+         WHERE status = 'published'
+           AND (LOWER(english_word) LIKE LOWER(?)
+                OR LOWER(rohingya_latin_word) LIKE LOWER(?)
+                OR LOWER(english_word) LIKE LOWER(?))
+         ORDER BY
+           CASE WHEN LOWER(english_word) LIKE LOWER(?) THEN 0 ELSE 1 END,
+           english_word ASC
+         LIMIT 8`,
+        [contains, contains, prefix, prefix]
+    );
+    return rows;
+}
+
 module.exports = {
     findWord,
     suggestWords,
-    wordOfTheDay
+    wordOfTheDay,
+    browseWords,
+    similarWords
 };

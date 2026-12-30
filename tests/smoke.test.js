@@ -157,3 +157,32 @@ test("definition and example audio are supported without Rohingya definition fie
 });
 
 test("recorded audio data URL with codec parameter is accepted", () => { const media = require("fs").readFileSync("server/admin/media.controller.js", "utf8"); assert.match(media, /\(\?:;\[\^,\]\*\)\?;base64/); });
+test("dictionary page has A-Z browsing and Hanifi font support", async () => {
+    const page = await (await fetch(base + "/dictionary.html")).text();
+    assert.match(page, /Browse published words A–Z/);
+    assert.match(page, /id="browseLetters"/);
+
+    const css = await (await fetch(base + "/style.css")).text();
+    assert.match(css, /Noto\+Sans\+Hanifi\+Rohingya/);
+    assert.match(css, /\[lang="rhg"\]/);
+    assert.doesNotMatch(page + css, /oxford|cambridge|merriam/i);
+});
+
+test("browse rejects a non-letter before touching the database", async () => {
+    const res = await fetch(base + "/api/v1/dictionary/browse/9");
+    assert.strictEqual(res.status, 400);
+    const body = await res.json();
+    assert.strictEqual(body.success, false);
+});
+
+test("draft media preview tokens are signed and expire", () => {
+    process.env.JWT_SECRET = "test-preview-secret";
+    const media = require("../server/admin/media.controller");
+    const token = media.makePreviewToken("audio", 42, Date.now() + 60_000);
+    assert.strictEqual(media.hasValidPreviewToken("audio", 42, token), true);
+    assert.strictEqual(media.hasValidPreviewToken("audio", 43, token), false);
+    assert.strictEqual(media.hasValidPreviewToken("image", 42, token), false);
+
+    const expired = media.makePreviewToken("audio", 42, Date.now() - 1_000);
+    assert.strictEqual(media.hasValidPreviewToken("audio", 42, expired), false);
+});

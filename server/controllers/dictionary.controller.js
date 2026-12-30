@@ -23,9 +23,20 @@ async function searchWord(req, res) {
 
         if (result.length === 0) {
 
+            let suggestions = [];
+            try {
+                suggestions = await dictionaryModel.similarWords(word);
+            } catch (suggestionError) {
+                console.error(
+                    "SIMILAR WORDS ERROR:",
+                    suggestionError.sqlMessage || suggestionError.message
+                );
+            }
+
             return res.status(404).json({
                 success: false,
-                message: "Word not found"
+                message: "Word not found",
+                suggestions
             });
 
         }
@@ -81,8 +92,43 @@ async function wordOfTheDay(req, res) {
     }
 }
 
+async function browse(req, res) {
+    try {
+        const letter = String(req.params.letter || "").trim().toLowerCase();
+        if (!/^[a-z]$/.test(letter)) {
+            return res.status(400).json({
+                success: false,
+                message: "Browse letter must be one letter from A to Z."
+            });
+        }
+        const limit = Math.min(
+            Math.max(Number(req.query.limit) || 100, 1),
+            200
+        );
+        const offset = Math.max(Number(req.query.offset) || 0, 0);
+        const { rows, total } = await dictionaryModel.browseWords(
+            letter, limit, offset
+        );
+        return res.json({
+            success: true,
+            letter,
+            total,
+            limit,
+            offset,
+            data: rows
+        });
+    } catch (error) {
+        console.error("BROWSE ERROR:", error.sqlMessage || error.message);
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error"
+        });
+    }
+}
+
 module.exports = {
     searchWord,
     suggest,
-    wordOfTheDay
+    wordOfTheDay,
+    browse
 };
