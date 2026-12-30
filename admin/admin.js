@@ -1051,7 +1051,7 @@ function initializeDictionaryQuery() {
             meaningsList.innerHTML =
                 `
                     <h3>Existing Meanings</h3>
-                    <p>No word selected.</p>
+                    <p class="dashboard-empty">Select a word first, then add its meanings here.</p>
                 `;
 
         }
@@ -1191,15 +1191,21 @@ function initializeNewWordButton() {
                 meaningsList.innerHTML =
                     `
                         <h3>Existing Meanings</h3>
-                        <p>No word selected.</p>
+                        <p class="dashboard-empty">Select a word first, then add its meanings here.</p>
                     `;
 
             }
+
+            document.querySelectorAll(".dictionary-word-item.selected")
+                .forEach((item) => item.classList.remove("selected"));
 
             showTab(
                 "generalTab",
                 "generalContent"
             );
+
+            const englishWord = document.getElementById("englishWord");
+            if (englishWord) englishWord.focus();
 
         }
     );
@@ -1816,13 +1822,18 @@ function renderDictionaryWords(
         ).join("");
     }
 
+    const countBadge = document.getElementById("dictionaryWordCount");
+    if (countBadge) {
+        countBadge.textContent = Array.isArray(words) ? String(words.length) : "0";
+    }
+
     if (
         !Array.isArray(words) ||
         words.length === 0
     ) {
 
         container.innerHTML =
-            "<p>No dictionary words found.</p>";
+            '<p class="dashboard-empty">No dictionary words found. Press New Word to create an entry.</p>';
 
         return;
 
@@ -1840,49 +1851,51 @@ function renderDictionaryWords(
                 "button";
 
             item.className =
-                "dictionary-word-item";
+                "dictionary-word-item" +
+                (Number(word.id) === Number(currentWordId) ? " selected" : "");
 
             item.dataset.wordId =
                 word.id;
 
             const englishWord =
                 word.english_word ||
-                "";
+                "Unnamed word";
 
             const hanifiWord =
                 word.rohingya_hanifi_word ||
                 "";
 
+            const latinWord =
+                word.rohingya_latin_word ||
+                "";
+
             const status =
                 word.status ||
-                "";
+                "draft";
+
+            const statusLabel =
+                String(status).replace(/_/g, " ");
+
+            const statusClass =
+                "status-" + String(status).replace(/_/g, "-");
 
             item.innerHTML =
                 `
-                    <div class="dictionary-word-name">
-                        ${escapeHtml(
-                            englishWord
-                        )}
-                    </div>
-
-                    ${
-                        hanifiWord
-                            ? `
-                                <div class="dictionary-word-hanifi">
-                                    ${escapeHtml(
-                                        hanifiWord
-                                    )}
-                                </div>
-                            `
-                            : ""
-                    }
-
-                    <div class="dictionary-word-status">
-                        Status:
-                        ${escapeHtml(
-                            status || "—"
-                        )}
-                    </div>
+                    <span class="dictionary-word-main">
+                        <span class="dictionary-word-name">
+                            ${escapeHtml(englishWord)}
+                        </span>
+                        <span class="dictionary-word-forms">
+                            ${hanifiWord ? `<span class="dictionary-word-hanifi" lang="rhg" dir="rtl">${escapeHtml(hanifiWord)}</span>` : ""}
+                            ${latinWord ? `<span class="dictionary-word-latin">${escapeHtml(latinWord)}</span>` : ""}
+                        </span>
+                    </span>
+                    <span class="dictionary-word-meta">
+                        <span class="dictionary-word-status ${escapeHtml(statusClass)}">
+                            ${escapeHtml(statusLabel)}
+                        </span>
+                        <span class="dictionary-word-arrow" aria-hidden="true">›</span>
+                    </span>
                 `;
 
             item.addEventListener(
@@ -1923,10 +1936,13 @@ async function selectDictionaryWord(
     currentWordId =
         Number(word.id);
 
-    console.log(
-        "Selected dictionary word:",
-        currentWordId
-    );
+    document.querySelectorAll(".dictionary-word-item")
+        .forEach((item) => {
+            item.classList.toggle(
+                "selected",
+                Number(item.dataset.wordId) === currentWordId
+            );
+        });
 
     const englishWord =
         document.getElementById(
@@ -2283,7 +2299,7 @@ async function loadMeanings(
         list.innerHTML =
             `
                 <h3>Existing Meanings</h3>
-                <p>No word selected.</p>
+                <p class="dashboard-empty">Select a word first, then add its meanings here.</p>
             `;
 
         return;
@@ -2293,7 +2309,7 @@ async function loadMeanings(
     list.innerHTML =
         `
             <h3>Existing Meanings</h3>
-            <p>Loading meanings...</p>
+            <p class="dashboard-empty">Loading meanings…</p>
         `;
 
     try {
@@ -2345,7 +2361,7 @@ async function loadMeanings(
         list.innerHTML =
             `
                 <h3>Existing Meanings</h3>
-                <p>Unable to load meanings.</p>
+                <p class="dashboard-empty">Unable to load meanings. Please refresh the page.</p>
             `;
 
     }
@@ -2378,7 +2394,7 @@ function renderMeanings(
     ) {
 
         list.innerHTML +=
-            "<p>No meanings added yet.</p>";
+            '<p class="dashboard-empty">No meanings yet. Choose the part of speech, write the definition and Rohingya translation, then press Save Meaning.</p>';
 
         return;
 
@@ -2397,38 +2413,27 @@ function renderMeanings(
 
             item.innerHTML =
                 `
-                    <strong>
-                        Meaning
-                        ${escapeHtml(
-                            meaning.meaning_order
-                        )}
-                    </strong>
-
+                    <div class="meaning-item-heading">
+                        <span class="meaning-number">
+                            Meaning ${escapeHtml(meaning.meaning_order || "")}
+                        </span>
+                        <span class="part-of-speech-pill">
+                            ${escapeHtml(String(meaning.part_of_speech || "other").replace(/_/g, " "))}
+                        </span>
+                    </div>
                     <p>
-                        <strong>Part of Speech:</strong>
-                        ${escapeHtml(
-                            meaning.part_of_speech
-                        )}
+                        <strong>English definition:</strong>
+                        ${escapeHtml(meaning.english_definition || "")}
                     </p>
-
-                    <p>
-                        <strong>English:</strong>
-                        ${escapeHtml(
-                            meaning.english_definition
-                        )}
-                    </p>
-
-                    <p>
-                        <strong>Rohingya Hanifi:</strong>
-                        ${escapeHtml(
-                            meaning.hanifi_meaning
-                        )}
+                    <p class="meaning-hanifi" lang="rhg" dir="rtl">
+                        ${escapeHtml(meaning.hanifi_meaning || "")}
                     </p>
                 `;
 
             const editBtn = document.createElement("button");
             editBtn.type = "button";
-            editBtn.textContent = "✏️ Edit Meaning";
+            editBtn.className = "meaning-edit-button";
+            editBtn.textContent = "Edit this meaning";
             editBtn.addEventListener("click", () => {
                 window.editingMeaningId = meaning.id;
                 document.getElementById("meaningOrder").value = meaning.meaning_order || 1;
@@ -2672,30 +2677,11 @@ async function searchDictionary(
 
         const filtered =
             words.filter(
-                (word) => {
-
-                    if (
-                        searchType ===
-                        "rohingya_hanifi"
-                    ) {
-
-                        return String(
-                            word.rohingya_hanifi_word ||
-                            ""
+                (word) =>
+                    [word.english_word, word.rohingya_hanifi_word, word.rohingya_latin_word]
+                        .some((value) =>
+                            String(value || "").toLowerCase().includes(query)
                         )
-                            .toLowerCase()
-                            .includes(query);
-
-                    }
-
-                    return String(
-                        word.english_word ||
-                        ""
-                    )
-                        .toLowerCase()
-                        .includes(query);
-
-                }
             );
 
         renderDictionaryWords(
