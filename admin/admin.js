@@ -2772,6 +2772,46 @@ function initializeRelationshipsMediaHistory() {
     if (rec) rec.addEventListener("click", startRecording);
     const stop = document.getElementById("stopRecording");
     if (stop) stop.addEventListener("click", stopRecording);
+    const audioLanguage = document.getElementById("audioLanguage");
+    if (audioLanguage) {
+        audioLanguage.addEventListener("change", updateAudioVoiceHelp);
+        updateAudioVoiceHelp();
+    }
+}
+
+function audioVoiceLabel(language) {
+    return {
+        rohingya_hanifi: "Rohingya — human native speaker",
+        english_uk: "English UK — Kokoro AI Emma",
+        english_us: "English US — Kokoro AI Heart",
+        english: "English (legacy)"
+    }[language] || "Rohingya — human native speaker";
+}
+
+function updateAudioVoiceHelp() {
+    const language = document.getElementById("audioLanguage")?.value;
+    const help = document.getElementById("audioVoiceHelp");
+    const speaker = document.getElementById("audioSpeaker");
+    const consent = document.getElementById("audioConsent");
+    const record = document.getElementById("recordAudio");
+    if (!help || !speaker || !consent || !record) return;
+    if (language === "english_uk" || language === "english_us") {
+        const voice = language === "english_uk" ? "Emma (British)" : "Heart (American)";
+        help.textContent = `Upload the generated Kokoro AI ${voice} pronunciation file. ` +
+            "This is AI-generated English audio, so human speaker consent is not required. " +
+            "Preview it before uploading.";
+        speaker.value = `Kokoro AI — ${voice}`;
+        speaker.disabled = true;
+        consent.checked = false;
+        consent.disabled = true;
+        record.disabled = true;
+    } else {
+        help.textContent = "Record or upload a human Rohingya pronunciation and confirm consent.";
+        speaker.disabled = false;
+        if (speaker.value.startsWith("Kokoro AI")) speaker.value = "";
+        consent.disabled = false;
+        record.disabled = false;
+    }
 }
 
 function requireSelectedWord() {
@@ -2894,7 +2934,7 @@ async function loadMedia(wordId) {
                 const card = document.createElement("div");
                 card.className = "media-card";
                 card.innerHTML =
-                    `<p>${escapeHtml(aud.language === "english" ? "English" : "Rohingya")}` +
+                    `<p>${escapeHtml(audioVoiceLabel(aud.language))}` +
                     `${aud.speaker ? " — " + escapeHtml(aud.speaker) : ""}</p>` +
                     `<audio controls src="${escapeHtml(aud.audio_path)}"></audio>`;
                 const btn = document.createElement("button");
@@ -2923,8 +2963,14 @@ async function uploadMedia(kind) {
             dataUrl = await fileToDataUrl(file);
             fileName = file.name;
         } else {
-            if (!document.getElementById("audioConsent").checked) {
-                throw new Error("Please confirm the speaker gave consent.");
+            const audioLanguage = document.getElementById("audioLanguage").value;
+            if (audioLanguage === "rohingya_hanifi" &&
+                !document.getElementById("audioConsent").checked) {
+                throw new Error("Please confirm the Rohingya speaker gave consent.");
+            }
+            if (audioLanguage !== "rohingya_hanifi" &&
+                !document.getElementById("audioFile").files[0]) {
+                throw new Error("Please choose the generated Kokoro English audio file.");
             }
             file = document.getElementById("audioFile").files[0];
             if (file) {
@@ -2946,7 +2992,8 @@ async function uploadMedia(kind) {
             : { kind, data_url: dataUrl, file_name: fileName,
                 language: document.getElementById("audioLanguage").value,
                 speaker: document.getElementById("audioSpeaker").value,
-                consent: true };
+                consent: document.getElementById("audioLanguage").value !== "rohingya_hanifi" ||
+                    document.getElementById("audioConsent").checked };
         message.textContent = "Uploading...";
         const { response, result } = await apiRequest(
             `${DICTIONARY_API}/${currentWordId}/media`,

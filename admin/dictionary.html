@@ -647,7 +647,9 @@
 
 
             <p>Select a word first. Images up to 2 MB, audio up to 3 MB.
-               Audio needs the speaker's consent.</p>
+               Rohingya audio is human native-speaker voice and needs the
+               speaker's consent. English audio uses the approved Kokoro AI
+               voices: British Emma and American Heart.</p>
 
             <div class="editor-card">
                 <h3>Add Image</h3>
@@ -662,11 +664,15 @@
 
             <div class="editor-card">
                 <h3>Add Audio Pronunciation</h3>
-                <label for="audioLanguage">Language</label>
+                <label for="audioLanguage">Pronunciation voice</label>
                 <select id="audioLanguage">
-                    <option value="rohingya_hanifi">Rohingya</option>
-                    <option value="english">English</option>
+                    <option value="rohingya_hanifi">Rohingya — human native speaker</option>
+                    <option value="english_uk">English UK — Kokoro AI Emma</option>
+                    <option value="english_us">English US — Kokoro AI Heart</option>
                 </select>
+                <p id="audioVoiceHelp" class="form-help">
+                    Record or upload a human Rohingya pronunciation and confirm consent.
+                </p>
                 <label for="audioSpeaker">Speaker name</label>
                 <input id="audioSpeaker" type="text" placeholder="Who is speaking">
                 <label>

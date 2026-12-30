@@ -595,6 +595,7 @@ table tr:hover {
 .editor-card button{margin:12px 8px 0 0;padding:10px 16px;border:none;border-radius:8px;background:#0B6623;color:#fff;font-weight:600;cursor:pointer}
 .editor-card button:disabled{background:#9ca3af}
 .form-message{min-height:1.4em;color:#065f46;font-weight:600}
+.form-help{color:#4b5563;line-height:1.5;margin:8px 0}
 .relationship-section,.media-section{margin:22px 0}
 .relationship-item{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border:1px solid #e5e7eb;border-radius:8px;margin:6px 0;background:#fff}
 .relationship-item button,.media-card button{padding:6px 12px;border:none;border-radius:6px;background:#b91c1c;color:#fff;cursor:pointer}

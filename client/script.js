@@ -251,6 +251,8 @@ function displayWord(rows) {
 
     const latinWord = escapeHTML(firstRow.rohingya_latin_word || "");
     const audioPath = firstRow.audio_path || "";
+    const audioUkPath = firstRow.audio_uk_path || "";
+    const audioUsPath = firstRow.audio_us_path || "";
     const synonyms = escapeHTML(firstRow.synonyms || "");
     const antonyms = escapeHTML(firstRow.antonyms || "");
     const relatedWords = escapeHTML(firstRow.related_words || "");
@@ -264,12 +266,17 @@ function displayWord(rows) {
             <div class="entry-head">
                 <h2 class="headword">${englishWord}</h2>
                 <span class="pos">${pos}</span>
-                ${audioPath ? `<button class="audio-btn" onclick="new Audio('${escapeHTML(audioPath)}').play()" aria-label="Listen">🔊</button>` : ""}
                 <button class="save-word-btn" onclick="saveWordToAccount(${Number(firstRow.word_id) || 0})">Save word</button>
             </div>
-            <p class="pron">UK ${ipaUK} &nbsp; US ${ipaUS}</p>
+            <p class="pron">
+                UK ${ipaUK}
+                ${audioUkPath ? `<button class="audio-btn" onclick="new Audio('${escapeHTML(audioUkPath)}').play()" aria-label="Listen to British English AI pronunciation" title="British English — Kokoro AI Emma">🔊 UK</button>` : ""}
+                &nbsp; US ${ipaUS}
+                ${audioUsPath ? `<button class="audio-btn" onclick="new Audio('${escapeHTML(audioUsPath)}').play()" aria-label="Listen to American English AI pronunciation" title="American English — Kokoro AI Heart">🔊 US</button>` : ""}
+            </p>
             <p class="rohingya-line"><span dir="rtl" lang="rhg" class="hanifi-big">${hanifiWord}</span>
-            ${latinWord ? `<span class="latin-word">${latinWord}</span>` : ""}</p>
+            ${latinWord ? `<span class="latin-word">${latinWord}</span>` : ""}
+            ${audioPath ? `<button class="audio-btn" onclick="new Audio('${escapeHTML(audioPath)}').play()" aria-label="Listen to Rohingya pronunciation" title="Rohingya — human native speaker">🔊 Rohingya</button>` : ""}</p>
             <ol class="senses">
             ${meanings.map(m => `<li>
                 <p class="definition">${escapeHTML(m.englishDefinition)}</p>
