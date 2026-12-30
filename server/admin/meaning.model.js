@@ -59,11 +59,7 @@ async function addMeaning(
         );
     }
 
-    if (!rohingyaHanifiMeaning) {
-        throw new Error(
-            "Rohingya Hanifi meaning is required."
-        );
-    }
+    // Hanifi/Latin may be blank in a draft; the team fills them before publishing.
 
     // --------------------------------------------------------
     // Insert meaning
