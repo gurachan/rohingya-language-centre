@@ -2910,7 +2910,7 @@ async function loadMedia(wordId) {
                     (img.credit ? `<p>Credit: ${escapeHtml(img.credit)}</p>` : "");
                 const btn = document.createElement("button");
                 btn.type = "button"; btn.textContent = "Delete image";
-                btn.addEventListener("click", () => deleteMedia("image", img.id));
+                btn.addEventListener("click", () => deleteMedia("image", img.id, btn));
                 card.appendChild(btn);
                 imagesEl.appendChild(card);
             });
@@ -2927,7 +2927,7 @@ async function loadMedia(wordId) {
                     `<audio controls src="${escapeHtml(aud.audio_path)}"></audio>`;
                 const btn = document.createElement("button");
                 btn.type = "button"; btn.textContent = "Delete audio";
-                btn.addEventListener("click", () => deleteMedia("audio", aud.id));
+                btn.addEventListener("click", () => deleteMedia("audio", aud.id, btn));
                 card.appendChild(btn);
                 audioEl.appendChild(card);
             });
@@ -3001,9 +3001,13 @@ async function uploadMedia(kind) {
     }
 }
 
-async function deleteMedia(kind, mediaId) {
+async function deleteMedia(kind, mediaId, button) {
     if (!requireSelectedWord()) return;
-    if (!confirm(`Delete this ${kind}?`)) return;
+    if (button && button.dataset.confirmDelete !== "yes") {
+        button.dataset.confirmDelete = "yes";
+        button.textContent = `Click again to delete this ${kind}`;
+        return;
+    }
     try {
         const { response, result } = await apiRequest(
             `${DICTIONARY_API}/${currentWordId}/media/${kind}/${mediaId}`,
