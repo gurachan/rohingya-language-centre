@@ -1,3 +1,4 @@
+@import url("/gonwanya-font.css");
 @import url("https://fonts.googleapis.com/css2?family=Noto+Sans+Hanifi+Rohingya&display=swap");
 /* ==========================================
    Rohingya Language Centre
@@ -482,7 +483,7 @@ footer p{
 .save-word-btn{margin-left:10px;padding:8px 14px;border:none;border-radius:8px;background:#0B6623;color:#fff;font-weight:600;cursor:pointer}
 
 /* Hanifi script and dictionary browsing */
-[lang="rhg"]{font-family:"Noto Sans Hanifi Rohingya",Arial,Helvetica,sans-serif}
+[lang="rhg"]{font-family:"Rohingya Gonwanya","Noto Sans Hanifi Rohingya",Arial,Helvetica,sans-serif}
 .browse-box{margin:28px auto 0;max-width:820px;text-align:left}
 .browse-box h3{text-align:center}
 .browse-letters{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0}
@@ -505,5 +506,5 @@ footer p{
 .search-box>.kb-toggle{flex:0 0 auto;padding:18px 16px;border-radius:0;background:#fff;color:#0B6623;border-top:2px solid #D4AF37;border-bottom:2px solid #D4AF37;font-size:16px}
 .search-box>button:not(.kb-toggle){flex:0 0 auto}
 .search-box .hanifi-keyboard{flex:0 0 100%;order:4;justify-content:center;max-width:900px;margin:12px auto 0}
-.hanifi-keyboard button,.browse-letters button[lang="rhg"],#browseRohingya{font-family:"Noto Sans Hanifi Rohingya",Arial,sans-serif}
+.hanifi-keyboard button,.browse-letters button[lang="rhg"],#browseRohingya{font-family:"Rohingya Gonwanya","Noto Sans Hanifi Rohingya",Arial,sans-serif}
 @media(max-width:700px){.search-box>.kb-toggle,.search-box>button:not(.kb-toggle){width:100%;border-radius:10px;margin-top:8px}}
