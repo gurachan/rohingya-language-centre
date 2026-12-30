@@ -5,6 +5,7 @@
 
 const db = require("../config/database");
 const exampleModel = require("./example.model");
+const { ensureAudioColumns } = require("../models/audio-columns");
 
 
 // ============================================================
@@ -33,6 +34,8 @@ async function addMeaning(
         String(
             meaning.hanifi_meaning || ""
         ).trim();
+    const rohingyaLatinMeaning = String(meaning.latin_meaning || "").trim();
+    await ensureAudioColumns();
 
     // --------------------------------------------------------
     // Validation
@@ -75,16 +78,18 @@ async function addMeaning(
                 meaning_order,
                 part_of_speech,
                 english_definition,
-                hanifi_meaning
+                hanifi_meaning,
+                latin_meaning
             )
-            VALUES (?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?)
             `,
             [
                 wordId,
                 meaningOrder,
                 partOfSpeech,
                 englishDefinition,
-                rohingyaHanifiMeaning
+                rohingyaHanifiMeaning,
+                rohingyaLatinMeaning || null
             ]
         );
 
@@ -122,6 +127,7 @@ async function addMeaning(
 async function getMeaningsByWordId(
     wordId
 ) {
+    await ensureAudioColumns();
     if (!wordId) {
         return [];
     }
@@ -136,6 +142,7 @@ async function getMeaningsByWordId(
                 part_of_speech,
                 english_definition,
                 hanifi_meaning,
+                latin_meaning,
                 created_at,
                 updated_at
             FROM dictionary_meanings
@@ -158,6 +165,7 @@ async function getMeaningsByWordId(
 async function getMeaningById(
     meaningId
 ) {
+    await ensureAudioColumns();
     if (!meaningId) {
         return null;
     }
@@ -172,6 +180,7 @@ async function getMeaningById(
                 part_of_speech,
                 english_definition,
                 hanifi_meaning,
+                latin_meaning,
                 created_at,
                 updated_at
             FROM dictionary_meanings
@@ -190,12 +199,13 @@ async function getMeaningById(
 // ============================================================
 
 async function updateMeaning(connection, meaningId, meaning) {
+    await ensureAudioColumns();
     const [result] = await connection.query(
         `UPDATE dictionary_meanings
-         SET meaning_order=?, part_of_speech=?, english_definition=?, hanifi_meaning=?
+         SET meaning_order=?, part_of_speech=?, english_definition=?, hanifi_meaning=?, latin_meaning=?
          WHERE id=?`,
         [Number(meaning.meaning_order)||1, meaning.part_of_speech,
-         meaning.english_definition, meaning.hanifi_meaning, meaningId]
+         meaning.english_definition, meaning.hanifi_meaning, meaning.latin_meaning || null, meaningId]
     );
     return result.affectedRows;
 }

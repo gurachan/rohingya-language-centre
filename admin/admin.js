@@ -2122,6 +2122,8 @@ async function saveMeaning() {
     const englishDefinition =
         englishDefinitionElement.value
             .trim();
+    const hanifiMeaning = document.getElementById("hanifiMeaning")?.value.trim() || "";
+    const latinMeaning = document.getElementById("latinMeaning")?.value.trim() || "";
 
 
     if (
@@ -2173,6 +2175,8 @@ async function saveMeaning() {
 
         english_definition:
             englishDefinition,
+        hanifi_meaning: hanifiMeaning,
+        latin_meaning: latinMeaning,
 
 
         examples: (() => {
@@ -2403,6 +2407,8 @@ function renderMeanings(
                         <strong>English definition:</strong>
                         ${escapeHtml(meaning.english_definition || "")}
                     </p>
+                    <p class="meaning-hanifi" lang="rhg" dir="rtl">${escapeHtml(meaning.hanifi_meaning || "")}</p>
+                    <p><strong>Rohingya Latin:</strong> ${escapeHtml(meaning.latin_meaning || "")}</p>
                 `;
 
             const editBtn = document.createElement("button");
@@ -2414,6 +2420,8 @@ function renderMeanings(
                 document.getElementById("meaningOrder").value = meaning.meaning_order || 1;
                 document.getElementById("meaningPartOfSpeech").value = meaning.part_of_speech || "";
                 document.getElementById("englishDefinition").value = meaning.english_definition || "";
+                document.getElementById("hanifiMeaning").value = meaning.hanifi_meaning || "";
+                document.getElementById("latinMeaning").value = meaning.latin_meaning || "";
                 document.getElementById("saveMeaning").textContent = "Update Meaning";
                 document.getElementById("englishDefinition").focus();
             });
@@ -2469,6 +2477,10 @@ function clearMeaningForm() {
             "";
 
     }
+    const hanifiMeaning = document.getElementById("hanifiMeaning");
+    if (hanifiMeaning) hanifiMeaning.value = "";
+    const latinMeaning = document.getElementById("latinMeaning");
+    if (latinMeaning) latinMeaning.value = "";
 
 
 }

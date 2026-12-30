@@ -17,6 +17,8 @@ async function findWord(word) {
             dm.meaning_order,
             dm.part_of_speech,
             dm.english_definition,
+            dm.hanifi_meaning,
+            COALESCE(NULLIF(dm.latin_meaning, ''), dw.rohingya_latin_word) AS latin_meaning,
 
             e.id AS example_id,
             e.english_example,
@@ -48,6 +50,8 @@ async function findWord(word) {
         WHERE (
             LOWER(dw.english_word) = LOWER(?)
             OR dw.rohingya_hanifi_word = ?
+            OR dm.hanifi_meaning = ?
+            OR LOWER(dm.latin_meaning) = LOWER(?)
             OR LOWER(dw.rohingya_latin_word) = LOWER(?)
         )
         AND dw.status = 'published'
@@ -59,7 +63,7 @@ async function findWord(word) {
 
     const [rows] = await db.query(
         query,
-        [word, word, word]
+        [word, word, word, word, word]
     );
 
     return rows;

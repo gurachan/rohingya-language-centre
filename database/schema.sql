@@ -168,6 +168,8 @@ CREATE TABLE dictionary_meanings (
 
     hanifi_meaning TEXT NOT NULL,
 
+    latin_meaning VARCHAR(255) NULL,
+
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP

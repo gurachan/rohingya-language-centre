@@ -146,8 +146,8 @@ async function updateWord(
         UPDATE dictionary_words
         SET
             english_word = ?,
-            rohingya_hanifi_word = ?,
-            rohingya_latin_word = ?,
+            rohingya_hanifi_word = COALESCE(?, rohingya_hanifi_word),
+            rohingya_latin_word = COALESCE(?, rohingya_latin_word),
             slug = ?,
             ipa_uk = ?,
             ipa_us = ?,
