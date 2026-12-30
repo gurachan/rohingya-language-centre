@@ -143,6 +143,8 @@ async function getMeaningsByWordId(
                 english_definition,
                 hanifi_meaning,
                 latin_meaning,
+                (SELECT english_example FROM examples WHERE meaning_id = dictionary_meanings.id ORDER BY id ASC LIMIT 1) AS english_example,
+                (SELECT hanifi_example FROM examples WHERE meaning_id = dictionary_meanings.id ORDER BY id ASC LIMIT 1) AS hanifi_example,
                 created_at,
                 updated_at
             FROM dictionary_meanings
@@ -207,6 +209,28 @@ async function updateMeaning(connection, meaningId, meaning) {
         [Number(meaning.meaning_order)||1, meaning.part_of_speech,
          meaning.english_definition, meaning.hanifi_meaning, meaning.latin_meaning || null, meaningId]
     );
+    const examples = Array.isArray(meaning.examples) ? meaning.examples : [];
+    const example = examples[0] || {};
+    const englishExample = String(example.english_example || "").trim();
+    const hanifiExample = String(example.hanifi_example || "").trim();
+    const [existing] = await connection.query(
+        "SELECT id FROM examples WHERE meaning_id = ? ORDER BY id ASC", [meaningId]);
+    if (englishExample || hanifiExample) {
+        if (existing.length) {
+            await connection.query(
+                "UPDATE examples SET english_example=?, hanifi_example=? WHERE id=?",
+                [englishExample, hanifiExample, existing[0].id]);
+            // Remove duplicate example rows for this meaning, keeping the first.
+            for (const extra of existing.slice(1)) {
+                await connection.query("DELETE FROM examples WHERE id=?", [extra.id]);
+            }
+        } else {
+            await exampleModel.addExample(connection, meaningId,
+                { english_example: englishExample, hanifi_example: hanifiExample });
+        }
+    } else if (existing.length) {
+        await connection.query("DELETE FROM examples WHERE meaning_id=?", [meaningId]);
+    }
     return result.affectedRows;
 }
 
