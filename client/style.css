@@ -508,3 +508,5 @@ footer p{
 .search-box .hanifi-keyboard{flex:0 0 100%;order:4;justify-content:center;max-width:900px;margin:12px auto 0}
 .hanifi-keyboard button,.browse-letters button[lang="rhg"],#browseRohingya{font-family:"Rohingya Gonwanya","Noto Sans Hanifi Rohingya",Arial,sans-serif}
 @media(max-width:700px){.search-box>.kb-toggle,.search-box>button:not(.kb-toggle){width:100%;border-radius:10px;margin-top:8px}}
+
+.search-hint{max-width:900px;margin:0 auto 30px;color:#444;font-size:17px;line-height:1.6}.search-hint [lang="rhg"]{font-size:1.35em}

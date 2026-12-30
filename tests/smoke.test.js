@@ -157,10 +157,10 @@ test("definition and example audio are supported without Rohingya definition fie
 });
 
 test("recorded audio data URL with codec parameter is accepted", () => { const media = require("fs").readFileSync("server/admin/media.controller.js", "utf8"); assert.match(media, /\(\?:;\[\^,\]\*\)\?;base64/); });
-test("dictionary page has A-Z browsing and Hanifi font support", async () => {
+test("dictionary page has first-letter search hint and Hanifi font support", async () => {
     const page = await (await fetch(base + "/dictionary.html")).text();
-    assert.match(page, /Browse published words A–Z/);
-    assert.match(page, /id="browseLetters"/);
+    assert.match(page, /type the first letter or first letters/);
+    assert.doesNotMatch(page, /id="browseLetters"/);
 
     const css = await (await fetch(base + "/style.css")).text();
     assert.match(css, /Noto\+Sans\+Hanifi\+Rohingya/);
