@@ -498,3 +498,12 @@ footer p{
 .did-you-mean button{margin:4px;padding:7px 12px;border:1px solid #0B6623;border-radius:999px;background:#fff;color:#0B6623;font-weight:600;cursor:pointer}
 
 .browse-toggle{display:flex;gap:8px;justify-content:center;margin:10px 0}.browse-toggle button{padding:9px 16px;border:1px solid #0B6623;border-radius:999px;background:#fff;color:#0B6623;font-weight:700;cursor:pointer}.browse-toggle button.active{background:#0B6623;color:#fff}.kb-toggle{margin:8px 0;padding:9px 14px;border:1px solid #0B6623;border-radius:999px;background:#fff;color:#0B6623;font-weight:700;cursor:pointer}
+
+/* Hanifi keyboard layout fix */
+.search-box{flex-wrap:wrap}
+.search-box input{flex:1 1 320px;min-width:0}
+.search-box>.kb-toggle{flex:0 0 auto;padding:18px 16px;border-radius:0;background:#fff;color:#0B6623;border-top:2px solid #D4AF37;border-bottom:2px solid #D4AF37;font-size:16px}
+.search-box>button:not(.kb-toggle){flex:0 0 auto}
+.search-box .hanifi-keyboard{flex:0 0 100%;order:4;justify-content:center;max-width:900px;margin:12px auto 0}
+.hanifi-keyboard button,.browse-letters button[lang="rhg"],#browseRohingya{font-family:"Noto Sans Hanifi Rohingya",Arial,sans-serif}
+@media(max-width:700px){.search-box>.kb-toggle,.search-box>button:not(.kb-toggle){width:100%;border-radius:10px;margin-top:8px}}
